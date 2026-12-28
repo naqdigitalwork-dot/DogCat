@@ -1,0 +1,171 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+using System.Threading;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using Forms = System.Windows.Forms;
+
+[assembly: AssemblyTitle("DogCat")]
+[assembly: AssemblyProduct("DogCat")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
+
+namespace DogCat
+{
+    static class Program
+    {
+        const int HotkeyId = 0x4D43;
+        static Settings cfg; static Overlay overlay; static MainWindow window; static Forms.NotifyIcon tray; static Application app;
+        static TrayMenu menu; static bool testing;
+
+        [STAThread]
+        static int Main(string[] args)
+        {
+            bool quiet = false, leave = false; string shots = null;
+            foreach (string a in args)
+            {
+                if (a == "--an") quiet = true;
+                else if (a == "--thoat") leave = true;
+                else if (a.StartsWith("--data=")) Settings.Dir = Path.GetFullPath(a.Substring(7));
+                else if (a.StartsWith("--chup=")) { shots = Path.GetFullPath(a.Substring(7)); testing = true; }
+            }
+            AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs e) { SystemCursor.Restore(); Log.Write("Lỗi: " + e.ExceptionObject); };
+            AppDomain.CurrentDomain.ProcessExit += delegate { if (SystemCursor.Hidden) SystemCursor.Restore(); };
+
+            bool first; string tag = testing ? "DogCat.Thu" : "DogCat";
+            using (Mutex one = new Mutex(true, tag + ".Mot", out first))
+            using (EventWaitHandle show = new EventWaitHandle(false, EventResetMode.AutoReset, tag + ".Hien"))
+            using (EventWaitHandle end = new EventWaitHandle(false, EventResetMode.AutoReset, tag + ".Thoat"))
+            {
+                if (!first) { (leave ? end : show).Set(); return 0; }
+                if (leave) return 0;
+                cfg = testing ? new Settings() : Settings.Load();
+                if (testing) { cfg.HideArrow = false; cfg.Sound = 0; }
+                app = new Application(); app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                app.DispatcherUnhandledException += delegate(object s, DispatcherUnhandledExceptionEventArgs e) { Log.Write("Lỗi giao diện: " + e.Exception); e.Handled = !testing; };
+                app.SessionEnding += delegate { Quit(); };
+                overlay = new Overlay(cfg); overlay.Start();
+                window = new MainWindow(overlay, cfg); window.Changed = Change;
+                IntPtr h = new WindowInteropHelper(window).EnsureHandle();
+                HwndSource.FromHwnd(h).AddHook(Hook); overlay.Home = h;
+                bool hot = !testing && Native.RegisterHotKey(h, HotkeyId, 0x4003, 0x4D);       // Ctrl+Alt+M
+                window.SetHotkeyNote(hot || testing ? "Ctrl + Alt + M: bật hoặc tắt. Đóng cửa sổ thì DogCat vẫn chạy." : "Phím Ctrl + Alt + M đang bị phần mềm khác dùng. Bật tắt ở đây hoặc ở khay hệ thống.");
+                menu = new TrayMenu(window.Looks); menu.Changed = Change; menu.OpenApp = ShowWindow; menu.Leave = Quit; SyncTray();
+                if (!testing) BuildTray();
+                DispatcherTimer watch = new DispatcherTimer(); watch.Interval = TimeSpan.FromSeconds(1);
+                watch.Tick += delegate { if (overlay.Stalled && SystemCursor.Hidden) { SystemCursor.Restore(); Log.Write("Luồng mèo bị treo, đã trả lại mũi tên."); } };
+                watch.Start();
+                RegisteredWaitHandle rw = ThreadPool.RegisterWaitForSingleObject(show, delegate { app.Dispatcher.BeginInvoke(new Action(ShowWindow)); }, null, -1, false);
+                RegisteredWaitHandle re = ThreadPool.RegisterWaitForSingleObject(end, delegate { app.Dispatcher.BeginInvoke(new Action(Quit)); }, null, -1, true);
+                if (testing) app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(delegate { ScreenTest.Run(shots, window, menu, overlay, Quit); }));
+                if (!quiet) ShowWindow();
+                try { app.Run(); }
+                finally { rw.Unregister(null); re.Unregister(null); if (hot) Native.UnregisterHotKey(h, HotkeyId); if (tray != null) tray.Dispose(); overlay.Stop(); }
+            }
+            return 0;
+        }
+
+        static void ShowWindow()
+        {
+            window.Show(); if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
+            window.Activate();
+        }
+
+        static IntPtr Hook(IntPtr h, int msg, IntPtr w, IntPtr l, ref bool done)
+        {
+            if (msg == 0x312 && w.ToInt32() == HotkeyId) { Settings c = cfg.Copy(); c.On = !c.On; Change(c); done = true; }
+            if (overlay.HomeMessage(h, msg, l)) { done = true; return (IntPtr)1; }
+            return IntPtr.Zero;
+        }
+
+        static void Change(Settings c)
+        {
+            cfg = c; overlay.Cfg = c; if (!testing) c.Save(); window.Apply(c); SyncTray();
+        }
+
+        static void Quit()
+        {
+            overlay.Stop(); window.ReallyClose = true; if (tray != null) tray.Visible = false; app.Shutdown();
+        }
+
+        static void BuildTray()
+        {
+            tray = new Forms.NotifyIcon(); tray.Icon = new System.Drawing.Icon(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets\\app.ico"), Forms.SystemInformation.SmallIconSize); tray.Text = "DogCat";
+            tray.MouseUp += delegate(object o, Forms.MouseEventArgs e) { if (e.Button == Forms.MouseButtons.Right) menu.Toggle(Forms.Cursor.Position); };
+            tray.DoubleClick += delegate { ShowWindow(); };
+            tray.Visible = true;
+            window.IsVisibleChanged += delegate
+            {
+                if (window.IsVisible || window.ReallyClose || cfg.TrayTip) return;
+                tray.ShowBalloonTip(5000, "DogCat vẫn đang chạy", "Mở lại hoặc thoát ở biểu tượng mèo và chó cạnh đồng hồ.", Forms.ToolTipIcon.None);
+                Settings c = cfg.Copy(); c.TrayTip = true; Change(c);
+            };
+        }
+
+        static void SyncTray() { menu.Sync(cfg); }
+    }
+
+    // --chup=<thư mục>: mở cửa sổ thật, chụp từng trang rồi tự thoát. Không ẩn mũi tên, không ghi cài đặt.
+    static class ScreenTest
+    {
+        [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+
+        static void Shot(Window w, string file)
+        {
+            IntPtr h = new WindowInteropHelper(w).Handle; Native.RECT r; Native.GetWindowRect(h, out r);
+            using (System.Drawing.Bitmap b = new System.Drawing.Bitmap(r.Right - r.Left, r.Bottom - r.Top))
+            {
+                using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(b)) { IntPtr dc = g.GetHdc(); PrintWindow(h, dc, 2); g.ReleaseHdc(dc); }
+                b.Save(file, System.Drawing.Imaging.ImageFormat.Png);
+            }
+        }
+
+        public static void Run(string dir, MainWindow w, TrayMenu m, Overlay o, Action quit)
+        {
+            Directory.CreateDirectory(dir);
+            Settings basic = o.Cfg.Copy();
+            Queue<KeyValuePair<string, Action>> q = new Queue<KeyValuePair<string, Action>>();
+            Action<string, Action> add = delegate(string n, Action a) { q.Enqueue(new KeyValuePair<string, Action>(n, a)); };
+            add("1-sanchoi", delegate { w.OpenTab(0); o.Do(delegate(CatActor a) { a.Demo(Act.ShakeHard); }); });
+            add("2-khunghinh", delegate { w.OpenTab(1); });
+            add("3-khunghinh-thucday", delegate { w.OpenDetail(Motion.WakeUp); });
+            add("4-coche", delegate { w.OpenTab(2); w.MechDemo(Motion.PurrTurn, 13, true, 3); });
+            add("5-coche-chohong", delegate { Settings c = basic.Copy(); c.Coat = Coat.DogPink; w.Changed(c); w.MechDemo(Motion.Meow, 12, false, 3); });
+            add("6-caidat", delegate { w.OpenTab(3); });
+            add("7-caidat-130", delegate { Settings c = basic.Copy(); c.Coat = Coat.DogBlack; c.FontScale = 130; w.Changed(c); });
+            add("8-sanchoi-130", delegate { w.OpenTab(0); });
+            add("9-sanchoi-chohong", delegate { Settings c = basic.Copy(); c.Coat = Coat.DogPink; w.Changed(c); });
+            add("10-khunghinh-choden", delegate { Settings c = basic.Copy(); c.Coat = Coat.DogBlack; w.Changed(c); w.OpenTab(1); });
+            add("11-sanchoi-meocam", delegate { w.OpenTab(0); Settings c = basic.Copy(); c.Coat = Coat.Orange; w.Changed(c); });
+            System.Drawing.Point far = new System.Drawing.Point(-9000, -9000);      // ngoài màn hình, chỉ để chụp
+            add("menu-1", delegate { w.Changed(basic.Copy()); m.Popup(far, true); });
+            add("menu-2-bam", delegate { m.Press("Pet3"); m.Press("Toy"); m.Press("Voice"); m.Press("Power"); });
+            add("menu-3-130", delegate { Settings c = o.Cfg.Copy(); c.FontScale = 130; w.Changed(c); });
+            add("menu-4-goc", delegate
+            {
+                // Bật bảng ở bốn góc và giữa màn hình chính, ghi lại vị trí để biết có tràn khỏi vùng làm việc không.
+                System.Drawing.Rectangle b = System.Windows.Forms.Screen.PrimaryScreen.Bounds, area = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea; List<string> lines = new List<string>(); w.Changed(basic.Copy());
+                foreach (System.Drawing.Point p in new System.Drawing.Point[] { new System.Drawing.Point(b.Left, b.Top), new System.Drawing.Point(b.Right - 1, b.Top), new System.Drawing.Point(b.Left, b.Bottom - 1), new System.Drawing.Point(b.Left + b.Width / 2, b.Top + b.Height / 2), new System.Drawing.Point(b.Right - 1, b.Bottom - 1) })
+                {
+                    m.Popup(p, true); Native.RECT r; Native.GetWindowRect(new WindowInteropHelper(m).Handle, out r);
+                    lines.Add((r.Left >= area.Left && r.Top >= area.Top && r.Right <= area.Right && r.Bottom <= area.Bottom ? "dat " : "HONG ") + p + " -> " + r.Left + "," + r.Top + "," + r.Right + "," + r.Bottom + " trong " + area);
+                }
+                File.WriteAllLines(Path.Combine(dir, "menu.txt"), lines.ToArray());
+            });
+            string pending = null; DispatcherTimer t = new DispatcherTimer(DispatcherPriority.Background); t.Interval = TimeSpan.FromMilliseconds(1100);
+            t.Tick += delegate
+            {
+                if (pending != null) Shot(pending.StartsWith("menu") ? (Window)m : w, Path.Combine(dir, pending + ".png"));
+                if (q.Count == 0) { t.Stop(); m.Done(); quit(); return; }
+                KeyValuePair<string, Action> n = q.Dequeue(); pending = n.Key; n.Value();
+            };
+            t.Start();
+        }
+    }
+}

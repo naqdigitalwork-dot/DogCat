@@ -1,0 +1,125 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="#D6D6D1" TextElement.FontFamily="Segoe UI Variable Text, Segoe UI" TextElement.FontSize="17" TextElement.Foreground="#141414">
+  <Grid.Resources>
+    <SolidColorBrush x:Key="Accent" Color="#E8B53A"/>
+    <SolidColorBrush x:Key="Paper" Color="#F7F7F3"/>
+    <Style x:Key="Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Border CornerRadius="24" BorderThickness="2.5" BorderBrush="#141414" Margin="-4"/></ControlTemplate></Setter.Value></Setter></Style>
+    <Style x:Key="Pill" TargetType="ButtonBase">
+      <Setter Property="FontSize" Value="17"/><Setter Property="MinHeight" Value="44"/><Setter Property="Padding" Value="20,0"/><Setter Property="Margin" Value="0,0,10,10"/>
+      <Setter Property="Background" Value="{StaticResource Paper}"/><Setter Property="Foreground" Value="#141414"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ButtonBase">
+        <Border x:Name="b" CornerRadius="22" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#FFFFFF"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#D5D5CF"/></Trigger>
+          <Trigger Property="ToggleButton.IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Accent}"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Round" TargetType="ButtonBase" BasedOn="{StaticResource Pill}"><Setter Property="Width" Value="46"/><Setter Property="Height" Value="46"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="4"/></Style>
+    <Style x:Key="Tab" TargetType="RadioButton">
+      <Setter Property="FontSize" Value="17"/><Setter Property="GroupName" Value="tab"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Foreground" Value="#3E3E3C"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+        <Border x:Name="b" CornerRadius="21" Background="Transparent" Padding="20,0" Height="42"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#E6E6E1"/></Trigger>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Paper}"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="Foreground" Value="#141414"/></Trigger>
+        </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Switch" TargetType="CheckBox">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+        <Border x:Name="b" Width="58" Height="34" CornerRadius="17" Background="#A9A9A3"><Ellipse x:Name="k" Width="26" Height="26" Fill="White" HorizontalAlignment="Left" Margin="4,0"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="#141414"/><Setter TargetName="k" Property="HorizontalAlignment" Value="Right"/><Setter TargetName="k" Property="Fill" Value="{StaticResource Accent}"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Line" TargetType="Slider">
+      <Setter Property="Height" Value="34"/><Setter Property="IsMoveToPointEnabled" Value="True"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider"><Grid Background="Transparent">
+        <Border Height="8" CornerRadius="4" Background="#CDCDC7" VerticalAlignment="Center"/>
+        <Track x:Name="PART_Track">
+          <Track.Thumb><Thumb><Thumb.Template><ControlTemplate><Ellipse Width="26" Height="26" Fill="#141414" Stroke="#F7F7F3" StrokeThickness="4"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+        </Track></Grid></ControlTemplate></Setter.Value></Setter>
+    </Style>
+  </Grid.Resources>
+  <Border Margin="16" CornerRadius="24" Background="#EAEAE8">
+    <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <DockPanel Margin="24,16,20,8" LastChildFill="False">
+        <Image x:Name="Logo" Width="52" Height="52" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <TextBlock Text="DogCat" FontSize="28" FontWeight="Bold" VerticalAlignment="Center" Margin="12,0,0,2"/>
+        <Border DockPanel.Dock="Right" CornerRadius="24" Background="#D9D9D4" Padding="3" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton x:Name="TabPlay" Style="{StaticResource Tab}" Content="Sân chơi"/>
+            <RadioButton x:Name="TabSheet" Style="{StaticResource Tab}" Content="Khung hình"/>
+            <RadioButton x:Name="TabMech" Style="{StaticResource Tab}" Content="Cơ chế"/>
+            <RadioButton x:Name="TabSet" Style="{StaticResource Tab}" Content="Cài đặt"/>
+          </StackPanel></Border>
+      </DockPanel>
+
+      <Grid x:Name="PagePlay" Grid.Row="1" Visibility="Collapsed" Margin="24,6,24,14">
+        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid x:Name="Stage" Background="#01000000" ClipToBounds="True">
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="120,0,150,10" IsHitTestVisible="False">
+            <TextBlock Text="Thử chuột ngay trong khung này" FontSize="24" FontWeight="SemiBold" TextAlignment="Center"/>
+            <TextBlock TextAlignment="Center" TextWrapping="Wrap" MaxWidth="520" Margin="0,8,0,0" Foreground="#454543" FontSize="18"
+              Text="Di chuyển, bấm trái, phải, giữa, giữ trái rồi kéo, cuộn, lắc nhẹ, lắc mạnh. Để yên một lúc thì lăn ra ngủ."/>
+          </StackPanel>
+          <Canvas x:Name="Desk"/>
+          <Border x:Name="VolBox" Width="50" MaxHeight="230" CornerRadius="25" Background="#F7F7F3" HorizontalAlignment="Left" VerticalAlignment="Stretch" Margin="6,4,0,4" ToolTip="Kéo để chỉnh âm lượng máy, mèo sẽ kêu"/>
+          <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Orientation="Horizontal" Margin="0,0,-10,0">
+            <ToggleButton x:Name="YarnBtn" Style="{StaticResource Pill}" Content="Thả cuộn len"/>
+            <Button x:Name="BusyBtn" Style="{StaticResource Pill}" Content="Giả vờ máy bận 4 giây"/>
+          </StackPanel>
+        </Grid>
+        <UniformGrid x:Name="Tiles" Grid.Row="1" Columns="6" Rows="2" Margin="0,6,0,0"/>
+      </Grid>
+
+      <Grid x:Name="PageSheet" Grid.Row="1" Visibility="Collapsed" Margin="24,6,8,14">
+        <ScrollViewer x:Name="SheetAll" VerticalScrollBarVisibility="Auto" Padding="0,0,10,0"><UniformGrid x:Name="SheetGrid" Columns="2"/></ScrollViewer>
+        <DockPanel x:Name="SheetOne" Visibility="Collapsed">
+          <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="4,2,10,4">
+            <TextBlock x:Name="SheetTitle" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/>
+            <Button x:Name="SheetBack" DockPanel.Dock="Right" Style="{StaticResource Pill}" Content="Tất cả động tác"/>
+          </DockPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><WrapPanel x:Name="SheetFrames"/></ScrollViewer>
+        </DockPanel>
+      </Grid>
+
+      <Grid x:Name="PageMech" Grid.Row="1" Visibility="Collapsed" Margin="24,0,24,10">
+        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Border x:Name="MechHost"/>
+        <WrapPanel x:Name="MechClips" Grid.Row="1" HorizontalAlignment="Center" MaxWidth="920" Margin="10,0,0,6"/>
+        <Grid Grid.Row="2" MaxWidth="780" HorizontalAlignment="Stretch">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <UniformGrid x:Name="MechDirs" Columns="3" Rows="3"/>
+          <StackPanel Grid.Column="1" Margin="30,0,0,0" VerticalAlignment="Center">
+            <DockPanel LastChildFill="False">
+              <Button x:Name="MechPrev" Style="{StaticResource Round}" ToolTip="Khung trước"/>
+              <Button x:Name="MechPlay" Style="{StaticResource Round}" ToolTip="Chạy hoặc dừng"/>
+              <Button x:Name="MechNext" Style="{StaticResource Round}" ToolTip="Khung sau"/>
+              <TextBlock x:Name="MechFrame" VerticalAlignment="Center" Margin="14,0,0,0" FontSize="18"/>
+            </DockPanel>
+            <Slider x:Name="MechSlide" Style="{StaticResource Line}" Margin="4,8"/>
+            <DockPanel LastChildFill="False" Margin="4,2,0,0">
+              <RadioButton x:Name="Sp25" GroupName="speed" Style="{StaticResource Pill}" Content="0.25x" Margin="0,0,10,0"/>
+              <RadioButton x:Name="Sp50" GroupName="speed" Style="{StaticResource Pill}" Content="0.5x" Margin="0,0,10,0"/>
+              <RadioButton x:Name="Sp100" GroupName="speed" Style="{StaticResource Pill}" Content="1x" Margin="0,0,10,0" IsChecked="True"/>
+              <ToggleButton x:Name="MechBones" DockPanel.Dock="Right" Style="{StaticResource Pill}" Content="Hiện xương" Margin="0"/>
+            </DockPanel>
+          </StackPanel>
+        </Grid>
+      </Grid>
+
+      <ScrollViewer x:Name="PageSet" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="24,6,8,10"><StackPanel x:Name="SetList" MaxWidth="860" Margin="0,0,16,0"/></ScrollViewer>
+
+      <Border Grid.Row="2" Background="#DEDED9" CornerRadius="0,0,24,24" Padding="24,10">
+        <DockPanel>
+          <CheckBox x:Name="Power" DockPanel.Dock="Right" Style="{StaticResource Switch}" ToolTip="Bật hoặc tắt"/>
+          <TextBlock x:Name="PowerText" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,12,0" FontWeight="SemiBold"/>
+          <TextBlock x:Name="Status" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </DockPanel></Border>
+    </Grid>
+  </Border>
+</Grid>

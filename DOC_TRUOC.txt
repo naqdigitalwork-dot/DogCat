@@ -1,0 +1,24 @@
+﻿DOGCAT 1.0.0
+Mèo hoặc chó thay cho con trỏ chuột trên Windows 10/11 (64-bit).
+
+MỞ APP
+Mở DogCat.exe. Giữ nguyên các file trong thư mục này nằm cạnh nhau.
+Nếu Windows hiện "Windows protected your PC": app chưa có chữ ký số.
+Tin file này thì bấm More info, rồi Run anyway.
+
+BẬT, TẮT, THOÁT
+Ctrl + Alt + M: bật hoặc tắt con vật.
+Bấm phải vào biểu tượng cạnh đồng hồ: chọn con vật, tắt tiếng, thoát.
+
+MẤT MŨI TÊN CHUỘT
+Mở DogCatCanh.exe một lần là có lại.
+
+GỠ BỎ
+Tắt "Khởi động cùng Windows" trong Cài đặt, thoát app rồi xoá thư mục này.
+
+ENGLISH
+Open DogCat.exe. Ctrl + Alt + M toggles the pet. Right-click the tray icon
+and choose "Thoát" to quit. If your arrow cursor is missing, run
+DogCatCanh.exe once.
+
+Giấy phép MIT, xem LICENSE.txt. Tiếng chó sủa: Brandon Morris, CC0, opengameart.org.
