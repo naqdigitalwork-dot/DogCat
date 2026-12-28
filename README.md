@@ -50,7 +50,7 @@ DongGoi.bat
 `Build.bat` tạo `DogCat.exe`. `ThuNghiem.bat` chạy bộ kiểm tra, trong lúc đó đừng động vào chuột. `DongGoi.bat` tạo bộ cài `PhatHanh\DogCat-Setup.exe`.
 
 ## Nguồn và giấy phép
-- Mã nguồn: [MIT](LICENSE).
+- Tác giả: ChuVanQuay. Mã nguồn: [MIT](LICENSE).
 - Tiếng gâu: "[Dog barking mono](https://opengameart.org/content/dog-barking-mono)" của Brandon Morris, HaelDB gửi lên OpenGameArt, giấy phép CC0. Các tiếng còn lại do app tự tạo.
 
 ## English
@@ -61,4 +61,4 @@ DogCat turns your Windows mouse cursor into a small cat or dog. It walks and run
 - **Unsigned:** SmartScreen may warn you on first launch. You can build it yourself with `Build.bat`, which only needs the C# compiler that ships with Windows.
 - **Privacy:** it reads mouse position and buttons, registers one hotkey, and contains no networking code.
 - **Lost your arrow?** Press Win + R and run `%LOCALAPPDATA%\Programs\DogCat\DogCatCanh.exe` to restore it.
-- **License:** MIT. The bark is a CC0 recording by Brandon Morris.
+- **Author:** ChuVanQuay. **License:** MIT. The bark is a CC0 recording by Brandon Morris.
