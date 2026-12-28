@@ -2,7 +2,7 @@
 
 Có bốn con: **mèo đen, mèo cam, chó đen, chó hồng**. Chọn ở Cài đặt, mục *Con vật*, hoặc bấm phải vào biểu tượng cạnh đồng hồ. Ô cuối trong Sân chơi đổi lần lượt từng con.
 
-Mở `DogCat.exe`. Không cần cài gì, chạy trên Windows 10/11 64-bit. Giữ `DogCatCanh.exe` nằm cạnh: nó trả lại mũi tên Windows nếu DogCat bị tắt ngang.
+Mở DogCat từ biểu tượng ngoài màn hình hoặc menu Start. Chạy trên Windows 10/11 64-bit. `DogCatCanh.exe` nằm cạnh app để trả lại mũi tên Windows nếu DogCat bị tắt ngang. Gỡ app: Settings, Apps, Installed apps, DogCat.
 
 **Bật hoặc tắt nhanh: Ctrl + Alt + M.** Đóng cửa sổ thì DogCat vẫn chạy, muốn thoát hẳn thì bấm phải vào biểu tượng mèo và chó cạnh đồng hồ rồi chọn *Thoát*.
 
@@ -46,13 +46,14 @@ Chỉnh tiếng ở Cài đặt, mục *Tiếng kêu* (tắt, nhỏ, vừa, to),
 
 App nào tự vẽ con trỏ riêng (Photoshop, game) thì con trỏ đó vẫn hiện cùng mèo. Trên cửa sổ chạy quyền quản trị, mèo vẫn đi theo nhưng không thấy nút bấm.
 
-Lỡ mất mũi tên: mở `DogCatCanh.exe` một lần là có lại.
+Lỡ mất mũi tên: nhấn Win + R, dán `%LOCALAPPDATA%\Programs\DogCat\DogCatCanh.exe` rồi Enter là có lại.
 
 ## Sửa code
 - `Build.bat` build lại bằng trình biên dịch có sẵn của Windows. `ThuNghiem.bat` chạy bộ thử.
 - `src\Rig.cs`: xương và 16 động tác. `src\CatRenderer.cs`: cách vẽ, màu lông, mặt chó (`DogFace`). `src\Actor.cs`: lúc nào làm gì, ngưỡng lắc.
 - `src\Overlay.cs`: mèo trên màn hình. `src\SystemCursor.cs`: ẩn mũi tên, đặt mèo làm con trỏ, trả mũi tên. `src\Sound.cs`: tạo và phát tiếng kêu. `src\MainWindow.cs`, `src\ui.xaml`: cửa sổ. `src\TrayMenu.cs`, `src\tray.xaml`: bảng ở khay đồng hồ.
 - Tiếng gâu là bản thu chó thật: "Dog barking mono" của Brandon Morris (HaelDB gửi lên opengameart.org), giấy phép CC0, dùng tự do. File gốc ở `TiengThu\goc`, cắt và lọc gió bằng `tools\cat_tieng_gau.py`. Các tiếng khác do app tự tạo.
+- `DongGoi.bat` tạo bộ cài một file từ `setup\CaiDat.cs` và `setup\caidat.xaml`. `tools\thu_bo_cai.ps1` thử cài, cập nhật, gỡ trong một thư mục riêng.
 - Logo vẽ bằng `Fx.Logo`; `tools\TaoIcon.cs` xuất nó ra `assets\app.ico`.
 - Cờ dòng lệnh: `--an` (chạy ẩn), `--thoat`, `--data=<thư mục>`, `--chup=<thư mục>` (chụp từng trang).
 - Cài đặt nằm ở `DuLieu\caidat.json`, nhật ký lỗi ở `DuLieu\dogcat.log`.
