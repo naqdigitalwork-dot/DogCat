@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace DogCat
+namespace MousePals
 {
     struct MouseEvent { public int Kind; public int Data; }   // Kind: 0 nhấn, 1 nhả, 2 cuộn
 
@@ -20,7 +20,7 @@ namespace DogCat
         public MouseHook()
         {
             proc = OnMouse;
-            thread = new Thread(Run); thread.IsBackground = true; thread.Priority = ThreadPriority.Highest; thread.Name = "DogCat chuột";
+            thread = new Thread(Run); thread.IsBackground = true; thread.Priority = ThreadPriority.Highest; thread.Name = "MousePals chuột";
             thread.Start(); ready.WaitOne(3000);
         }
 
@@ -112,7 +112,7 @@ namespace DogCat
         public static void Start()
         {
             if (thread != null) return;
-            thread = new Thread(Loop); thread.IsBackground = true; thread.Name = "DogCat âm lượng"; thread.SetApartmentState(ApartmentState.MTA); thread.Start();
+            thread = new Thread(Loop); thread.IsBackground = true; thread.Name = "MousePals âm lượng"; thread.SetApartmentState(ApartmentState.MTA); thread.Start();
         }
 
         public static void Set(float v) { wanted.Add(M.Clamp01(v)); }

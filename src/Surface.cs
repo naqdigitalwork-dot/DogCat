@@ -3,7 +3,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 
-namespace DogCat
+namespace MousePals
 {
     // Vùng ảnh 32 bit alpha nhân sẵn, dùng chung cho cửa sổ trong suốt, WPF và GDI+.
     unsafe sealed class Surface : IDisposable

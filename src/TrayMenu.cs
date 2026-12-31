@@ -9,7 +9,7 @@ using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows.Media;
 
-namespace DogCat
+namespace MousePals
 {
     // Bảng bật ra khi bấm phải vào biểu tượng cạnh đồng hồ. Bấm ra ngoài hoặc Esc thì đóng.
     // Cửa sổ không trong suốt để chữ giữ được ClearType; góc tròn và bóng do Windows 11 vẽ, Windows 10 thì góc vuông.
@@ -29,7 +29,7 @@ namespace DogCat
         public TrayMenu(ResourceDictionary looks)
         {
             Resources = looks; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; Topmost = true; SizeToContent = SizeToContent.WidthAndHeight;
-            WindowStartupLocation = WindowStartupLocation.Manual; Title = "DogCat"; UseLayoutRounding = true; Background = new SolidColorBrush(Color.FromRgb(234, 234, 232));
+            WindowStartupLocation = WindowStartupLocation.Manual; Title = "MousePals"; UseLayoutRounding = true; Background = new SolidColorBrush(Color.FromRgb(234, 234, 232));
             TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
             using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("tray.xaml")) root = (FrameworkElement)XamlReader.Load(s);
             Content = root;

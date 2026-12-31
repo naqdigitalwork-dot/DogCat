@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 
-namespace DogCat
+namespace MousePals
 {
     enum Glyph { Dot, Hand, IBeam, We, Ns, Nwse, Nesw, All, No, Cross, Wait, Custom }
 
     // Thay con trỏ hệ thống bằng con trỏ trong suốt (Hide), hoặc bằng chính hình con mèo (Paint).
     // Trình quay một cửa sổ chỉ ghi cửa sổ đó và con trỏ, nên mèo phải là con trỏ thật mới vào được video. Windows giữ thay đổi này cả khi app chết,
-    // nên luôn có DogCatCanh.exe đứng ngoài để trả lại con trỏ.
+    // nên luôn có MousePalsCanh.exe đứng ngoài để trả lại con trỏ.
     static class SystemCursor
     {
         static readonly uint[] Ids = { 32512, 32513, 32514, 32515, 32516, 32642, 32643, 32644, 32645, 32646, 32648, 32649, 32650, 32651, 32671, 32672 };
@@ -52,7 +52,7 @@ namespace DogCat
         }
 
         // Xbox Game Bar chỉ lấy lại hình khi mã con trỏ (HCURSOR) đổi, mà SetSystemCursor giữ nguyên mã.
-        // Trong cửa sổ của chính DogCat thì đổi được mã: mỗi hình một con trỏ mới. Giữ lại vài cái cuối vì trình quay có thể đang đọc.
+        // Trong cửa sổ của chính MousePals thì đổi được mã: mỗi hình một con trỏ mới. Giữ lại vài cái cuối vì trình quay có thể đang đọc.
         const int Keep = 6;
         static readonly Queue<IntPtr> frames = new Queue<IntPtr>();
         static bool IsFrame(IntPtr c) { foreach (IntPtr f in frames) if (f == c) return true; return false; }
@@ -87,8 +87,8 @@ namespace DogCat
         static bool StartGuard()
         {
             if (guard != null && !guard.HasExited) return true;
-            string exe = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DogCatCanh.exe");
-            if (!File.Exists(exe)) { Problem = "Thiếu DogCatCanh.exe nên không ẩn mũi tên Windows."; return false; }
+            string exe = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "MousePalsCanh.exe");
+            if (!File.Exists(exe)) { Problem = "Thiếu MousePalsCanh.exe nên không ẩn mũi tên Windows."; return false; }
             try
             {
                 ProcessStartInfo si = new ProcessStartInfo(exe, Process.GetCurrentProcess().Id.ToString());
@@ -96,7 +96,7 @@ namespace DogCat
                 guard = Process.Start(si);
                 return guard != null;
             }
-            catch (Exception e) { Problem = "Không chạy được DogCatCanh.exe: " + e.Message; return false; }
+            catch (Exception e) { Problem = "Không chạy được MousePalsCanh.exe: " + e.Message; return false; }
         }
 
         public static bool Hide()

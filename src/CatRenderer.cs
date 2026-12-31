@@ -2,7 +2,7 @@ using System;
 using System.Drawing;
 using System.Threading.Tasks;
 
-namespace DogCat
+namespace MousePals
 {
     enum Coat { Black, Orange, DogBlack, DogPink }
 

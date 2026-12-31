@@ -2,7 +2,7 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 
-namespace DogCat
+namespace MousePals
 {
     // Con vật đứng ở đâu so với điểm bấm, và khung hình cần lớn cỡ nào.
     static class Stand

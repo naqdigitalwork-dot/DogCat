@@ -1,5 +1,5 @@
 using System; using System.Drawing; using System.Drawing.Imaging; using System.IO;
-namespace DogCat {
+namespace MousePals {
     // Vẽ assets\app.ico từ logo của app (Fx.Logo): mèo đen và chó hồng.
     static class TaoIcon {
         static void Main(string[] a) {

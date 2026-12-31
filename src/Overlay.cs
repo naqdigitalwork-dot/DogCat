@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
-namespace DogCat
+namespace MousePals
 {
     // Con mèo trên màn hình: chạy ở luồng riêng, bám theo con trỏ thật.
     sealed class Overlay
@@ -16,7 +16,7 @@ namespace DogCat
         public volatile string Status = "";
         public volatile bool Running;
         public double AvgRenderMs; public int Frames; public string LastState = "";
-        public IntPtr Home;                               // cửa sổ DogCat: nơi đổi được mã con trỏ theo từng hình
+        public IntPtr Home;                               // cửa sổ MousePals: nơi đổi được mã con trỏ theo từng hình
         public volatile bool AsCursor;                    // mèo đang là chính con trỏ Windows
         public Native.POINT LastCursor; public int HotX, HotY;
         public Func<double, Native.POINT> Script = null;   // chỉ dùng khi tự kiểm tra: toạ độ giả thay cho chuột thật
@@ -26,7 +26,7 @@ namespace DogCat
         readonly Thread thread; volatile bool stop; double lastTick; PointF? yarnAt; readonly object gate = new object();
         LayeredWindow win; Yarn yarn; MouseHook hook;
 
-        public Overlay(Settings s) { Cfg = s; thread = new Thread(Guarded); thread.IsBackground = true; thread.Name = "DogCat mèo"; thread.Priority = ThreadPriority.AboveNormal; }
+        public Overlay(Settings s) { Cfg = s; thread = new Thread(Guarded); thread.IsBackground = true; thread.Name = "MousePals mèo"; thread.Priority = ThreadPriority.AboveNormal; }
 
         public void Start() { lastTick = Now; thread.Start(); }
         public void Stop() { stop = true; if (thread.IsAlive) thread.Join(2500); SystemCursor.Restore(); }
@@ -38,7 +38,7 @@ namespace DogCat
         void Guarded()
         {
             try { Run(); }
-            catch (Exception e) { Status = "DogCat gặp lỗi và đã dừng: " + e.Message; Log.Write(e.ToString()); }
+            catch (Exception e) { Status = "MousePals gặp lỗi và đã dừng: " + e.Message; Log.Write(e.ToString()); }
             finally
             {
                 Running = false; SystemCursor.Restore();
@@ -70,7 +70,7 @@ namespace DogCat
 
         bool AtHome(Native.POINT p) { IntPtr h = Home; return h != IntPtr.Zero && Native.GetAncestor(Native.WindowFromPoint(p), 2) == h; }
 
-        // Phía cửa sổ DogCat: nhận con trỏ mới và đặt nó, nếu chuột vẫn còn ở trên cửa sổ.
+        // Phía cửa sổ MousePals: nhận con trỏ mới và đặt nó, nếu chuột vẫn còn ở trên cửa sổ.
         IntPtr current;
         public bool HomeMessage(IntPtr h, int msg, IntPtr l)
         {
@@ -95,7 +95,7 @@ namespace DogCat
 
         void Run()
         {
-            win = new LayeredWindow("DogCat", true); yarn = new Yarn(delegate { return Now; }); hook = new MouseHook();
+            win = new LayeredWindow("MousePals", true); yarn = new Yarn(delegate { return Now; }); hook = new MouseHook();
             CatRenderer ren = new CatRenderer(); CatActor cat = new CatActor(); bool shown = false; CatLayout lay = new CatLayout(); Surface surf = null;
             IntPtr[] wait = { hook.Signal.SafeWaitHandle.DangerousGetHandle() };
             Volume.Changed += delegate(float v) { Do(delegate(CatActor a) { a.VolumeChanged(v); }); };

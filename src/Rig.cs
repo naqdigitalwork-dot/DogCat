@@ -1,6 +1,6 @@
 using System;
 
-namespace DogCat
+namespace MousePals
 {
     // Hệ toạ độ của mèo: X = phía trước, Y = lên trên, Z = bên phải mèo. Góc tính bằng radian.
     struct V3

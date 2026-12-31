@@ -11,7 +11,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web.Script.Serialization;
 
-namespace DogCat
+namespace MousePals
 {
     sealed class Release { public Version Number; public string Url, Sha256; public long Size; }
 
@@ -20,11 +20,11 @@ namespace DogCat
     {
         // Gọi theo mã số của kho chứ không theo tên, để đổi tên tài khoản hay tên kho thì bản đang dùng vẫn tìm được.
         static string feed = "https://api.github.com/repositories/1514988057/releases/latest"; static bool local;
-        const string Page = "https://github.com/naqdigitalwork-dot/DogCat/releases/latest";
-        const string Asset = "DogCat-Setup.exe"; const long Least = 50 << 10, Most = 64 << 20;
+        const string Page = "https://github.com/naqdigitalwork-dot/MousePals/releases/latest";
+        const string Asset = "MousePals-Setup.exe"; const long Least = 50 << 10, Most = 64 << 20;
 
         public static Version Current { get { return Short(Assembly.GetExecutingAssembly().GetName().Version); } }
-        static string Folder { get { return Path.Combine(Path.GetTempPath(), "DogCat-CapNhat"); } }
+        static string Folder { get { return Path.Combine(Path.GetTempPath(), "MousePals-CapNhat"); } }
         static Version Short(Version v) { return new Version(v.Major, v.Minor, Math.Max(0, v.Build)); }
 
         // Chỉ để thử: đổi nguồn sang máy chủ trên chính máy này, địa chỉ khác thì bỏ qua.
@@ -57,7 +57,7 @@ namespace DogCat
 
         static HttpWebRequest Request(string url)
         {
-            HttpWebRequest q = (HttpWebRequest)WebRequest.Create(url); q.UserAgent = "DogCat/" + Current; q.Timeout = 15000; q.ReadWriteTimeout = 20000; q.MaximumAutomaticRedirections = 5; return q;
+            HttpWebRequest q = (HttpWebRequest)WebRequest.Create(url); q.UserAgent = "MousePals/" + Current; q.Timeout = 15000; q.ReadWriteTimeout = 20000; q.MaximumAutomaticRedirections = 5; return q;
         }
 
         public static Release Ask()
@@ -93,7 +93,7 @@ namespace DogCat
                     }
                 }
                 FileVersionInfo v = FileVersionInfo.GetVersionInfo(part);
-                if (v.ProductName != "DogCat" || new Version(v.FileMajorPart, v.FileMinorPart, v.FileBuildPart) != r.Number) throw new IOException("Bộ cài tải về không phải bản " + r.Number + " nên đã xoá.");
+                if (v.ProductName != "MousePals" || new Version(v.FileMajorPart, v.FileMinorPart, v.FileBuildPart) != r.Number) throw new IOException("Bộ cài tải về không phải bản " + r.Number + " nên đã xoá.");
                 File.Delete(done); File.Move(part, done); return done;
             }
             catch (Exception) { try { File.Delete(part); } catch (Exception) { } throw; }
@@ -108,8 +108,9 @@ namespace DogCat
         // Dọn bộ cài của lần cập nhật trước. Còn đang chạy thì để lần sau.
         public static void Sweep()
         {
-            try { if (!Directory.Exists(Folder)) return; foreach (string n in new string[] { Asset, "dang-tai.exe" }) File.Delete(Path.Combine(Folder, n)); if (Directory.GetFileSystemEntries(Folder).Length == 0) Directory.Delete(Folder); }
-            catch (IOException) { } catch (UnauthorizedAccessException) { }
+            foreach (string d in new string[] { Folder, Path.Combine(Path.GetTempPath(), "DogCat-CapNhat") })      // chỗ thứ hai là của bản tên cũ
+                try { if (!Directory.Exists(d)) continue; foreach (string n in new string[] { Asset, "DogCat-Setup.exe", "dang-tai.exe" }) File.Delete(Path.Combine(d, n)); if (Directory.GetFileSystemEntries(d).Length == 0) Directory.Delete(d); }
+                catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
 
         public static void OpenPage() { using (Process.Start(new ProcessStartInfo(Page) { UseShellExecute = true })) { } }
@@ -152,7 +153,7 @@ namespace DogCat
                     case UpdateStage.Latest: return "Đang là bản mới nhất.";
                     case UpdateStage.Found: return "Đang dùng bản " + Updater.Current;
                     case UpdateStage.Loading: return "Đang tải " + Percent + "%";
-                    case UpdateStage.Installing: return "Đang cài, DogCat sẽ tự mở lại";
+                    case UpdateStage.Installing: return "Đang cài, MousePals sẽ tự mở lại";
                     case UpdateStage.Failed: return Problem;
                     default: return "Chưa kiểm tra lần nào từ lúc mở.";
                 }
@@ -190,7 +191,7 @@ namespace DogCat
                 {
                     string setup = Updater.Download(r, delegate(int p) { ui(delegate { Percent = p; Changed(); }); });
                     ui(delegate { Set(UpdateStage.Installing); });
-                    using (Process p = Updater.Launch(setup, dir)) { p.WaitForExit(); if (p.ExitCode != 0) bad = new IOException("Chưa cài được, DogCat vẫn là bản cũ. Hãy thử lại."); }
+                    using (Process p = Updater.Launch(setup, dir)) { p.WaitForExit(); if (p.ExitCode != 0) bad = new IOException("Chưa cài được, MousePals vẫn là bản cũ. Hãy thử lại."); }
                 }
                 catch (Exception e) { bad = e; }
                 ui(delegate { Busy = false; if (bad != null) { Log.Write("Cập nhật lỗi: " + bad.Message); Fail(bad); } else Set(UpdateStage.Found); });

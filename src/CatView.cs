@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace DogCat
+namespace MousePals
 {
     // Ô vẽ mèo trong cửa sổ, luôn vẽ đúng số điểm ảnh thật nên không bị nhoè.
     class CatView : FrameworkElement

@@ -2,7 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-// Chương trình canh: đợi DogCat thoát (kể cả bị tắt ngang) rồi trả lại con trỏ Windows.
+// Chương trình canh: đợi MousePals thoát (kể cả bị tắt ngang) rồi trả lại con trỏ Windows.
 static class Canh
 {
     [DllImport("user32.dll")] static extern bool SystemParametersInfo(uint action, uint p, IntPtr v, uint winini);

@@ -5,12 +5,12 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 
-namespace DogCat
+namespace MousePals
 {
     // Cửa sổ trong suốt theo từng điểm ảnh, luôn nằm trên cùng.
     sealed class LayeredWindow : IDisposable
     {
-        const string Cls = "DogCatLayered";
+        const string Cls = "MousePalsLayered";
         static readonly Native.WndProc proc = Dispatch;
         static readonly Dictionary<IntPtr, LayeredWindow> map = new Dictionary<IntPtr, LayeredWindow>();
         static bool registered;
@@ -106,7 +106,7 @@ namespace DogCat
         public Yarn(Func<double> clock)
         {
             this.clock = clock;
-            win = new LayeredWindow("DogCat đồ chơi", false);
+            win = new LayeredWindow("MousePals đồ chơi", false);
             win.OnMessage = OnMessage;
         }
 

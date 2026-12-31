@@ -52,7 +52,7 @@
     </Border>
     <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <Button x:Name="Open" Style="{DynamicResource Pill}" Background="#E8B53A" FontWeight="SemiBold" Margin="0,0,8,0" Content="Mở DogCat"/>
+      <Button x:Name="Open" Style="{DynamicResource Pill}" Background="#E8B53A" FontWeight="SemiBold" Margin="0,0,8,0" Content="Mở MousePals"/>
       <Button x:Name="Leave" Grid.Column="1" Style="{DynamicResource Pill}" Margin="0" Padding="24,0" Content="Thoát"/>
     </Grid>
   </StackPanel>

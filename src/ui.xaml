@@ -48,7 +48,7 @@
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <DockPanel Margin="24,16,20,8" LastChildFill="False">
         <Image x:Name="Logo" Width="52" Height="52" RenderOptions.BitmapScalingMode="HighQuality"/>
-        <TextBlock Text="DogCat" FontSize="28" FontWeight="Bold" VerticalAlignment="Center" Margin="12,0,0,2"/>
+        <TextBlock Text="MousePals" FontSize="28" FontWeight="Bold" VerticalAlignment="Center" Margin="12,0,0,2"/>
         <Border DockPanel.Dock="Right" CornerRadius="24" Background="#D9D9D4" Padding="3" VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal">
             <RadioButton x:Name="TabPlay" Style="{StaticResource Tab}" Content="Sân chơi"/>

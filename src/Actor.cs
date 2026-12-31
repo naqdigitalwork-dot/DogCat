@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace DogCat
+namespace MousePals
 {
     enum Act { None, Move, LeftClick, RightClick, MiddleClick, Drag, Load, Scroll, Volume, ShakeGentle, ShakeHard, Rest }
     enum Shake { None, Gentle, Hard }

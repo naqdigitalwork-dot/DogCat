@@ -1,5 +1,5 @@
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Drawing; using System.IO; using System.Runtime.InteropServices; using System.Text; using System.Threading; using System.Windows.Forms;
-namespace DogCat
+namespace MousePals
 {
     // Bộ thử: ThuNghiem.exe hanhvi | ve [meo hoặc cho] | tieng [thư mục wav] | contro | manhinh [thư mục ảnh] | quay [cho] | capnhat | maychu <cổng> <bộ cài> <giây>
     static unsafe class ThuNghiem
@@ -14,7 +14,7 @@ namespace DogCat
         [STAThread] static int Main(string[] a)
         {
             Console.OutputEncoding = Encoding.UTF8;
-            Settings.Dir = Path.Combine(Path.GetTempPath(), "DogCatThu");
+            Settings.Dir = Path.Combine(Path.GetTempPath(), "MousePalsThu");
             if (a[0] == "hanhvi") Behaviour(); else if (a[0] == "ve") Drawing(a.Length > 1 ? a[1] : "", a.Length > 2 ? int.Parse(a[2]) : -1); else if (a[0] == "dochoi") Toys(); else if (a[0] == "capnhat") Updates(); else if (a[0] == "maychu") { using (Hub h = new Hub(int.Parse(a[1]))) { h.Serve(a[2]); Console.WriteLine("san sang"); Console.Out.Flush(); Thread.Sleep(int.Parse(a[3]) * 1000); } return 0; } else if (a[0] == "contro") Cursor_(); else if (a[0] == "manhinh") Screen_(a.Length > 1 ? a[1] : null); else if (a[0] == "tieng") Sounds(a.Length > 1 ? a[1] : null); else if (a[0] == "quay") Record(a.Length > 1 && a[1] == "cho");
             else if (a[0] == "ranh")
             {
@@ -83,34 +83,39 @@ namespace DogCat
             }
             public Release Serve(string setup)
             {
-                byte[] b = File.ReadAllBytes(setup); FileVersionInfo v = FileVersionInfo.GetVersionInfo(setup); string sha; using (System.Security.Cryptography.SHA256 h = System.Security.Cryptography.SHA256.Create()) sha = BitConverter.ToString(h.ComputeHash(b)).Replace("-", "").ToLowerInvariant();
-                Files["/f/DogCat-Setup.exe"] = b; string json = Json("v" + v.FileMajorPart + "." + v.FileMinorPart + "." + v.FileBuildPart, "DogCat-Setup.exe", Root + "/f/DogCat-Setup.exe", "sha256:" + sha, b.Length, ""); Files["/latest"] = Encoding.UTF8.GetBytes(json);
+                byte[] b = File.ReadAllBytes(setup); FileVersionInfo v = FileVersionInfo.GetVersionInfo(setup);
+                Files["/f/MousePals-Setup.exe"] = b; string json = Json("v" + v.FileMajorPart + "." + v.FileMinorPart + "." + v.FileBuildPart, "MousePals-Setup.exe", Root + "/f/MousePals-Setup.exe", Sum(b), b.Length, "");
+                string old = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(setup)), "DogCat-Setup.exe");      // bản phát hành thật có cả file cho người đang dùng tên cũ
+                if (File.Exists(old)) { byte[] o = File.ReadAllBytes(old); Files["/f/DogCat-Setup.exe"] = o; json = json.Replace("{\"name\":\"khac.zip\",\"size\":1}", "{" + Item("DogCat-Setup.exe", Root + "/f/DogCat-Setup.exe", Sum(o), o.Length) + "}"); }
+                Files["/latest"] = Encoding.UTF8.GetBytes(json);
                 Updater.UseLocal(Root + "/latest"); return Updater.Parse(json);
             }
         }
-        static string Json(string tag, string name, string url, string digest, long size, string more) { return "{\"tag_name\":\"" + tag + "\",\"draft\":false," + more + "\"assets\":[{\"name\":\"khac.zip\",\"size\":1},{\"name\":\"" + name + "\",\"size\":" + size + ",\"digest\":" + (digest == null ? "null" : "\"" + digest + "\"") + ",\"browser_download_url\":\"" + url + "\"}]}"; }
+        static string Sum(byte[] b) { using (System.Security.Cryptography.SHA256 h = System.Security.Cryptography.SHA256.Create()) return "sha256:" + BitConverter.ToString(h.ComputeHash(b)).Replace("-", "").ToLowerInvariant(); }
+        static string Item(string name, string url, string digest, long size) { return "\"name\":\"" + name + "\",\"size\":" + size + ",\"digest\":" + (digest == null ? "null" : "\"" + digest + "\"") + ",\"browser_download_url\":\"" + url + "\""; }
+        static string Json(string tag, string name, string url, string digest, long size, string more) { return "{\"tag_name\":\"" + tag + "\",\"draft\":false," + more + "\"assets\":[{\"name\":\"khac.zip\",\"size\":1},{" + Item(name, url, digest, size) + "}]}"; }
         static bool Refused(Action a) { try { a(); return false; } catch (Exception e) { return e is FormatException || e is IOException || e is System.Net.WebException; } }
 
         static void Updates()
         {
-            const string Good = "https://github.com/naqdigitalwork-dot/DogCat/releases/download/v1.2.3/DogCat-Setup.exe", Name = "DogCat-Setup.exe"; string sum = "sha256:" + new string('a', 64);
+            const string Good = "https://github.com/naqdigitalwork-dot/MousePals/releases/download/v1.2.3/MousePals-Setup.exe", Name = "MousePals-Setup.exe"; string sum = "sha256:" + new string('a', 64);
             Release r = Updater.Parse(Json("v1.2.3", Name, Good, sum, 700000, "")); Ok(r.Number == new Version(1, 2, 3) && r.Url == Good && r.Size == 700000 && r.Sha256 == new string('a', 64), "đọc đúng câu trả lời của GitHub");
             Ok(Updater.Parse(Json("1.10.0", Name, Good, sum, 700000, "")).Number > new Version(1, 9, 9), "1.10.0 mới hơn 1.9.9");
-            string wrong = ""; foreach (string u in new string[] { "http://github.com/a/DogCat-Setup.exe", "https://github.com.la.example/a/DogCat-Setup.exe", "https://la.example/DogCat-Setup.exe", "https://github.com@la.example/DogCat-Setup.exe", "https://github.com:8443/a/DogCat-Setup.exe", "https://github.com/a/khac.exe", "file:///C:/DogCat-Setup.exe", "http://127.0.0.1/DogCat-Setup.exe", "" }) if (!Refused(delegate { Updater.Parse(Json("v1.2.3", Name, u, sum, 700000, "")); })) wrong += " " + u;
+            string wrong = ""; foreach (string u in new string[] { "http://github.com/a/MousePals-Setup.exe", "https://github.com.la.example/a/MousePals-Setup.exe", "https://la.example/MousePals-Setup.exe", "https://github.com@la.example/MousePals-Setup.exe", "https://github.com:8443/a/MousePals-Setup.exe", "https://github.com/a/khac.exe", "file:///C:/MousePals-Setup.exe", "http://127.0.0.1/MousePals-Setup.exe", "" }) if (!Refused(delegate { Updater.Parse(Json("v1.2.3", Name, u, sum, 700000, "")); })) wrong += " " + u;
             Ok(wrong == "", "địa chỉ tải lạ đều bị từ chối" + wrong);
             wrong = ""; foreach (string j in new string[] { "", "[]", "null", "{}", "<html>", Json("moi", Name, Good, sum, 700000, ""), Json("v1.2", Name, Good, sum, 700000, ""), Json("v1.2.3", "khac.exe", Good, sum, 700000, ""), Json("v1.2.3", Name, Good, null, 700000, ""), Json("v1.2.3", Name, Good, "md5:12", 700000, ""), Json("v1.2.3", Name, Good, sum, 0, ""), Json("v1.2.3", Name, Good, sum, 9999999999, ""), Json("v1.2.3", Name, Good, sum, 700000, "\"prerelease\":true,") }) if (!Refused(delegate { Updater.Parse(j); })) wrong += " [" + j + "]";
             Ok(wrong == "", "câu trả lời hỏng, thiếu mã kiểm tra, bản thử nghiệm đều bị từ chối" + wrong);
 
-            string exe = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DogCat.exe"), dir = Path.Combine(Path.GetTempPath(), "DogCat-CapNhat"); Directory.CreateDirectory(dir);
+            string exe = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "MousePals.exe"), dir = Path.Combine(Path.GetTempPath(), "MousePals-CapNhat"); Directory.CreateDirectory(dir);
             using (Hub h = new Hub(0))
             {
                 Updater.UseLocal("http://la.example/latest"); h.Serve(exe); int last = -1, steps = 0; bool up = true; r = Updater.Ask();
                 string f = Updater.Download(r, delegate(int p) { up &= p > last; last = p; steps++; }); Ok(File.ReadAllBytes(f).Length == r.Size && last == 100 && up && steps > 1, "tải đủ file, phần trăm tăng dần tới 100 (" + steps + " bước)");
-                Ok(h.Agent == "DogCat/" + Updater.Current && h.Asked == 2, "chỉ gửi tên app và số phiên bản (" + h.Agent + ")"); File.Delete(f);
+                Ok(h.Agent == "MousePals/" + Updater.Current && h.Asked == 2, "chỉ gửi tên app và số phiên bản (" + h.Agent + ")"); File.Delete(f);
                 Func<bool> clean = delegate { return Directory.GetFiles(dir).Length == 0; }; Action<int> none = delegate { };
-                byte[] real = h.Files["/f/DogCat-Setup.exe"], bad = (byte[])real.Clone(); bad[bad.Length / 2] ^= 1; h.Files["/f/DogCat-Setup.exe"] = bad; Ok(Refused(delegate { Updater.Download(r, none); }) && clean(), "file bị sửa một bit: từ chối và xoá");
-                byte[] big = new byte[real.Length + 1000]; real.CopyTo(big, 0); h.Files["/f/DogCat-Setup.exe"] = big; Ok(Refused(delegate { Updater.Download(r, none); }) && clean(), "file dài hơn công bố: từ chối và xoá");
-                h.Files["/f/DogCat-Setup.exe"] = real; h.Short = 5000; Ok(Refused(delegate { Updater.Download(r, none); }) && clean(), "đứt mạng giữa chừng: từ chối và xoá"); h.Short = 0;
+                byte[] real = h.Files["/f/MousePals-Setup.exe"], bad = (byte[])real.Clone(); bad[bad.Length / 2] ^= 1; h.Files["/f/MousePals-Setup.exe"] = bad; Ok(Refused(delegate { Updater.Download(r, none); }) && clean(), "file bị sửa một bit: từ chối và xoá");
+                byte[] big = new byte[real.Length + 1000]; real.CopyTo(big, 0); h.Files["/f/MousePals-Setup.exe"] = big; Ok(Refused(delegate { Updater.Download(r, none); }) && clean(), "file dài hơn công bố: từ chối và xoá");
+                h.Files["/f/MousePals-Setup.exe"] = real; h.Short = 5000; Ok(Refused(delegate { Updater.Download(r, none); }) && clean(), "đứt mạng giữa chừng: từ chối và xoá"); h.Short = 0;
                 Version keep = r.Number; r.Number = new Version(8, 8, 8); Ok(Refused(delegate { Updater.Download(r, none); }) && clean(), "số phiên bản không khớp: từ chối và xoá"); r.Number = keep;
                 h.Files.Remove("/latest"); string say = ""; try { Updater.Ask(); } catch (Exception e) { say = Updater.Explain(e); } Ok(say == "GitHub chưa có bản phát hành nào.", "báo lỗi bằng tiếng Việt (" + say + ")");
 
@@ -428,12 +433,12 @@ namespace DogCat
         static Process Watch(int ms) { ProcessStartInfo si = new ProcessStartInfo(Process.GetCurrentProcess().MainModule.FileName, "maytrinhquay " + ms); si.UseShellExecute = false; si.CreateNoWindow = true; si.RedirectStandardOutput = true; return Process.Start(si); }
         static int[] Numbers(Process p) { if (p == null) return new int[] { 0, 0, 0 }; string[] q = p.StandardOutput.ReadToEnd().Trim().Split(' '); p.WaitForExit(); return new int[] { int.Parse(q[0]), int.Parse(q[1]), int.Parse(q[2]) }; }
 
-        // Mèo là con trỏ thật, nền là cửa sổ riêng của bộ thử đặt dưới chuột. Quay cửa sổ "DogCat thu quay" từ ngoài để xem video.
+        // Mèo là con trỏ thật, nền là cửa sổ riêng của bộ thử đặt dưới chuột. Quay cửa sổ "MousePals thu quay" từ ngoài để xem video.
         static void Record(bool dog)
         {
             for (int k = 0; k < 150 && IdleSeconds() < 1.5; k++) Thread.Sleep(100);
             int before = Ink(32512); Native.POINT p; Native.GetCursorPos(out p); Settings s = new Settings(); s.Coat = dog ? Coat.DogPink : Coat.Orange; pinkFur = dog; s.Size = 51; s.HideFull = false; s.Sound = 1; Overlay o = new Overlay(s); Process me = Process.GetCurrentProcess();
-            Quiet f = new Quiet(); f.O = o; Process plain = null, own = null; f.Text = "DogCat thu quay"; f.FormBorderStyle = FormBorderStyle.FixedSingle; f.BackColor = Color.FromArgb(232, 232, 231); f.TopMost = true; f.StartPosition = FormStartPosition.Manual; f.Bounds = new Rectangle(p.X - 380, p.Y - 330, 760, 560);
+            Quiet f = new Quiet(); f.O = o; Process plain = null, own = null; f.Text = "MousePals thu quay"; f.FormBorderStyle = FormBorderStyle.FixedSingle; f.BackColor = Color.FromArgb(232, 232, 231); f.TopMost = true; f.StartPosition = FormStartPosition.Manual; f.Bounds = new Rectangle(p.X - 380, p.Y - 330, 760, 560);
             int away = 0, gone = 0, step = 0, r0 = 0, r1 = 0, arrow = 0, hand = 0, beam = 0, blank = -1, f0 = 0, f1 = 0; string look = "", beamLook = ""; bool real = false, beamReal = false, overlay = false; double cpu = 0, fps = 0; TimeSpan c0 = TimeSpan.Zero; Stopwatch w = new Stopwatch();
             System.Windows.Forms.Timer tm = new System.Windows.Forms.Timer(); tm.Interval = 200;
             tm.Tick += delegate
@@ -442,7 +447,7 @@ namespace DogCat
                 if (!PointerShown()) gone++; else if (Native.GetCursorPos(out q) && Native.GetAncestor(Native.WindowFromPoint(q), 2) != f.Handle) away++;
                 if (step == 5) { o.Do(delegate(CatActor a) { a.Demo(Act.Move); }); me.Refresh(); c0 = me.TotalProcessorTime; f0 = o.Frames; w.Restart(); }
                 if (step == 3) plain = Watch(700);                                  // như đang ở trên app khác
-                if (step == 8) o.Home = f.Handle; if (step == 10) own = Watch(3000);      // như đang ở trên cửa sổ DogCat
+                if (step == 8) o.Home = f.Handle; if (step == 10) own = Watch(3000);      // như đang ở trên cửa sổ MousePals
                 // Đo ở hai lúc đều đang chạy ổn định: con số phải đứng yên dù đã qua khoảng một trăm hình.
                 if (step == 13) { r0 = GetGuiResources(me.Handle, 0) + GetGuiResources(me.Handle, 1); f1 = o.Frames; }
                 if (step == 32) { r1 = GetGuiResources(me.Handle, 0) + GetGuiResources(me.Handle, 1); f1 = o.Frames - f1; }
@@ -459,7 +464,7 @@ namespace DogCat
             };
             f.Shown += delegate { o.Start(); tm.Start(); }; Application.Run(f); o.Stop();
             bool calm = away + gone == 0; Console.WriteLine("        lúc đo: chuột rời cửa sổ thử " + away + "/" + step + " lần, con trỏ bị app khác ẩn " + gone + "/" + step + " lần"); OkIf(calm, real && arrow > 800, "mũi tên Windows chính là " + Pets.Name(s.Coat) + ": " + look + ", " + arrow + " điểm màu lông"); OkIf(calm, hand > 800, "con trỏ bàn tay cũng vậy: " + hand + " điểm");
-            OkIf(calm, beamReal && beam > 800, "đổi sang con trỏ gõ chữ vẫn vậy: " + beamLook + ", " + beam + " điểm"); int[] n0 = Numbers(plain), n1 = Numbers(own); Console.WriteLine("        trình quay kiểu Game Bar trên app khác: đổi mã " + n0[0] + " lần, thấy " + n0[1] + " hình"); OkIf(calm, n1[1] > 40 && n1[2] <= 1, "trình quay kiểu Game Bar trên cửa sổ DogCat: trong 3 giây đổi mã " + n1[0] + " lần, thấy " + n1[1] + " hình khác nhau, lỗi " + n1[2]); OkIf(calm, fps > 18, fps.ToString("0") + " hình/giây, " + (cpu * 100).ToString("0.0") + "% một nhân"); Ok(Math.Abs(r1 - r0) <= 12, "không rò tài nguyên: " + r0 + ", sau " + f1 + " hình nữa là " + r1);
+            OkIf(calm, beamReal && beam > 800, "đổi sang con trỏ gõ chữ vẫn vậy: " + beamLook + ", " + beam + " điểm"); int[] n0 = Numbers(plain), n1 = Numbers(own); Console.WriteLine("        trình quay kiểu Game Bar trên app khác: đổi mã " + n0[0] + " lần, thấy " + n0[1] + " hình"); OkIf(calm, n1[1] > 40 && n1[2] <= 1, "trình quay kiểu Game Bar trên cửa sổ MousePals: trong 3 giây đổi mã " + n1[0] + " lần, thấy " + n1[1] + " hình khác nhau, lỗi " + n1[2]); OkIf(calm, fps > 18, fps.ToString("0") + " hình/giây, " + (cpu * 100).ToString("0.0") + "% một nhân"); Ok(Math.Abs(r1 - r0) <= 12, "không rò tài nguyên: " + r0 + ", sau " + f1 + " hình nữa là " + r1);
             Ok(overlay && blank == 0, "tắt mục này thì quay về cách cũ, con trỏ trong suốt (" + blank + ")"); Ok(before > 20 && Ink(32512) == before, "xong thì mũi tên trở lại nguyên vẹn (" + before + ", " + Ink(32512) + ")"); Ok(string.IsNullOrEmpty(o.Status), "không báo lỗi " + o.Status);
         }
 

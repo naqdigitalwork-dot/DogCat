@@ -15,7 +15,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using Path = System.Windows.Shapes.Path;
 
-namespace DogCat
+namespace MousePals
 {
     class MainWindow : Window
     {
@@ -38,7 +38,7 @@ namespace DogCat
         public MainWindow(Overlay o, Settings s)
         {
             overlay = o; cfg = s;
-            Title = "DogCat"; Width = 1120; Height = 900; MinWidth = 860; MinHeight = 700; WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            Title = "MousePals"; Width = 1120; Height = 900; MinWidth = 860; MinHeight = 700; WindowStartupLocation = WindowStartupLocation.CenterScreen;
             using (Stream st = Assembly.GetExecutingAssembly().GetManifestResourceStream("ui.xaml")) root = (FrameworkElement)XamlReader.Load(st);
             Content = root; UseLayoutRounding = true; Background = B(214, 214, 209);
             TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
@@ -312,7 +312,7 @@ namespace DogCat
 
             Row("Vị trí điểm trỏ", "Dưới chân: giống video. Trước mũi: chó ngậm xương, mèo dí mũi vào chấm vàng.", Choice("hot", new string[] { "Dưới chân", "Trước mũi", "Trên đầu" }, new object[] { Stand.Feet, Stand.Side, Stand.Head }, cfg.Place, delegate(object v) { Update(delegate(Settings c) { c.Place = (int)v; }); }, null));
             Row("Ẩn mũi tên Windows", "Tắt mục này thì mũi tên vẫn còn, con vật đi kèm bên cạnh.", Switch(cfg.HideArrow, delegate(bool v) { Update(delegate(Settings c) { c.HideArrow = v; }); }));
-            Row("Có mặt trong video quay", "Nên quay bằng Snipping Tool: Xbox Game Bar chỉ ghi được cử động trên cửa sổ DogCat. Cần bật mục Ẩn mũi tên Windows.", Switch(cfg.InVideo, delegate(bool v) { Update(delegate(Settings c) { c.InVideo = v; }); }));
+            Row("Có mặt trong video quay", "Nên quay bằng Snipping Tool: Xbox Game Bar chỉ ghi được cử động trên cửa sổ MousePals. Cần bật mục Ẩn mũi tên Windows.", Switch(cfg.InVideo, delegate(bool v) { Update(delegate(Settings c) { c.InVideo = v; }); }));
             Row("Tiếng kêu", "Khi đổi âm lượng, lắc nhẹ, lắc mạnh và lúc thức dậy.", Choice("sound", new string[] { "Tắt", "Nhỏ", "Vừa", "To" }, new object[] { 0, 1, 2, 3 }, cfg.Sound, delegate(object v) { Update(delegate(Settings c) { c.Sound = (int)v; }); Sound.Play(Synth.For(Cue.Meow, Pets.IsDog(cfg.Coat)), (int)v, 1); }, soundButtons));
             markTitle = Row(Pets.Mark(cfg.Coat), "Cho biết chính xác chỗ sẽ bấm khi mũi tên đã ẩn. Ở vị trí Trước mũi thì luôn hiện.", Switch(cfg.ShowDot, delegate(bool v) { Update(delegate(Settings c) { c.ShowDot = v; }); }));
             Row("Ngủ sau", "Khi không đụng tới chuột.", Choice("rest", new string[] { "10 giây", "20 giây", "1 phút", "5 phút" }, new object[] { 10, 20, 60, 300 }, cfg.RestAfter, delegate(object v) { Update(delegate(Settings c) { c.RestAfter = (int)v; }); }, null));
@@ -321,12 +321,12 @@ namespace DogCat
             CheckBox auto = null;
             auto = Switch(Autostart.Enabled, delegate(bool v)
             {
-                try { Autostart.Enabled = v; } catch (Exception e) { Log.Write("Khởi động cùng Windows: " + e.Message); MessageBox.Show(this, "Không ghi được cài đặt khởi động: " + e.Message, "DogCat"); }
+                try { Autostart.Enabled = v; } catch (Exception e) { Log.Write("Khởi động cùng Windows: " + e.Message); MessageBox.Show(this, "Không ghi được cài đặt khởi động: " + e.Message, "MousePals"); }
                 auto.IsChecked = Autostart.Enabled;
             });
             Row("Khởi động cùng Windows", "Chạy ngầm, cửa sổ này không hiện lên.", auto);
             Row("Cỡ chữ của cửa sổ này", null, Choice("font", new string[] { "100%", "115%", "130%" }, new object[] { 100, 115, 130 }, cfg.FontScale, delegate(object v) { Update(delegate(Settings c) { c.FontScale = (int)v; }); }, null));
-            Row("Tự xem có bản mới", "Lúc mở app và mỗi ngày một lần, DogCat hỏi GitHub số phiên bản mới nhất. Không tự cài, bạn bấm Cập nhật thì mới tải.", Switch(cfg.AskUpdate, delegate(bool v) { Update(delegate(Settings c) { c.AskUpdate = v; }); }));
+            Row("Tự xem có bản mới", "Lúc mở app và mỗi ngày một lần, MousePals hỏi GitHub số phiên bản mới nhất. Không tự cài, bạn bấm Cập nhật thì mới tải.", Switch(cfg.AskUpdate, delegate(bool v) { Update(delegate(Settings c) { c.AskUpdate = v; }); }));
             newsGo = new Button(); newsGo.Name = "NewsGo"; newsGo.Style = (Style)root.FindResource("Pill"); newsGo.MinWidth = 120; newsGo.Click += delegate { Renew(); }; newsTitle = Row("", "", newsGo);
         }
 

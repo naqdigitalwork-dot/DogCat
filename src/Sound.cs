@@ -4,7 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace DogCat
+namespace MousePals
 {
     enum Cue { Meow, Purr, Dizzy, Wake, Bark, Pant, Whine, Yip }      // bốn tiếng mèo, rồi bốn tiếng chó theo cùng thứ tự
 
@@ -191,7 +191,7 @@ namespace DogCat
             lock (gate)
             {
                 if (thread != null) return;
-                thread = new Thread(Loop); thread.IsBackground = true; thread.Name = "DogCat tiếng"; thread.Priority = ThreadPriority.AboveNormal; thread.Start();
+                thread = new Thread(Loop); thread.IsBackground = true; thread.Name = "MousePals tiếng"; thread.Priority = ThreadPriority.AboveNormal; thread.Start();
             }
         }
 

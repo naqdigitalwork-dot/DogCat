@@ -4,7 +4,7 @@ using System.Text;
 using System.Web.Script.Serialization;
 using Microsoft.Win32;
 
-namespace DogCat
+namespace MousePals
 {
     class Settings
     {
@@ -17,7 +17,7 @@ namespace DogCat
         public static string Dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DuLieu");
         static string FilePath { get { return Path.Combine(Dir, "caidat.json"); } }
 
-        public Coat Coat { get { return Pet < 0 ? (Orange ? DogCat.Coat.Orange : DogCat.Coat.Black) : (Coat)Pet; } set { Pet = (int)value; } }
+        public Coat Coat { get { return Pet < 0 ? (Orange ? MousePals.Coat.Orange : MousePals.Coat.Black) : (Coat)Pet; } set { Pet = (int)value; } }
         public Settings Copy() { return (Settings)MemberwiseClone(); }
 
         public void Fix()
@@ -60,8 +60,23 @@ namespace DogCat
 
     static class Autostart
     {
-        const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run", Name = "DogCat";
+        const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run", Name = "MousePals";
         static string Command { get { return "\"" + System.Reflection.Assembly.GetExecutingAssembly().Location + "\" --an"; } }
+
+        // Bản tự build từng ghi mục này bằng tên DogCat. File đó không còn mà app mới nằm cùng chỗ thì chuyển mục sang tên mới.
+        public static void Adopt()
+        {
+            try
+            {
+                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(Key, true))
+                {
+                    string old = k == null ? null : k.GetValue("DogCat") as string, exe = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DogCat.exe");
+                    if (old == null || old.IndexOf(exe, StringComparison.OrdinalIgnoreCase) < 0 || File.Exists(exe)) return;
+                    k.SetValue(Name, Command); k.DeleteValue("DogCat", false);
+                }
+            }
+            catch (Exception e) { Log.Write("Chuyển mục khởi động cùng Windows: " + e.Message); }
+        }
 
         public static bool Enabled
         {
@@ -84,7 +99,7 @@ namespace DogCat
                 lock (gate)
                 {
                     Directory.CreateDirectory(Settings.Dir);
-                    string f = Path.Combine(Settings.Dir, "dogcat.log");
+                    string f = Path.Combine(Settings.Dir, "mousepals.log");
                     if (File.Exists(f) && new FileInfo(f).Length > 512 * 1024) File.Delete(f);
                     File.AppendAllText(f, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss ") + text + Environment.NewLine, Encoding.UTF8);
                 }
