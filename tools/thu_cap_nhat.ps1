@@ -34,8 +34,8 @@ try {
  }
  'bam nut Cap nhat trong app'
  $a=Start-Process "$Dir\DogCat.exe" -ArgumentList $(if($src){$src}else{'--thu'}) -PassThru; $w=AppWin $a.Id; (El $w 'TabSet').GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 500
- $first=(El $w 'NewsGo').Current.Name; Press $w 'NewsGo'; for($i=0;$i -lt 100;$i++){ $b=(El $w 'NewsGo').Current; if($b.Name -ne $first -and $b.IsEnabled){break}; Start-Sleep -Milliseconds 150 }
- Check ($b.Name -ne $first) "nut doi tu '$first' sang '$($b.Name)'"; $t=[Diagnostics.Stopwatch]::StartNew(); Press $w 'NewsGo'; Check ($a.WaitForExit(60000)) 'app cu tu thoat'
+ $first=(El $w 'NewsGo').Current.Name; $t=[Diagnostics.Stopwatch]::StartNew(); Press $w 'NewsGo'; for($i=0;$i -lt 100;$i++){ $b=(El $w 'NewsGo').Current; if($b.Name -ne $first -and $b.IsEnabled){break}; Start-Sleep -Milliseconds 150 }
+ Check ($b.Name -ne $first) "nut doi tu '$first' sang '$($b.Name)' ($([math]::Round($t.Elapsed.TotalSeconds,1)) giay)"; $t=[Diagnostics.Stopwatch]::StartNew(); Press $w 'NewsGo'; Check ($a.WaitForExit(60000)) 'app cu tu thoat'
  for($i=0;$i -lt 80 -and -not (Mine).Count;$i++){ Start-Sleep -Milliseconds 150 }; $now=Ver "$Dir\DogCat.exe"
  Check ((Mine).Count -eq 1 -and $now -ne $old -and ($GitHubThat -or $now -eq $new)) "app tu mo lai, da la ban $now ($([math]::Round($t.Elapsed.TotalSeconds,1)) giay)"
  Check ((Get-ItemProperty $app).DisplayVersion -eq $now) 'danh sach app cua Windows ghi dung ban moi'
