@@ -7,6 +7,7 @@ $app='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\MousePals'; $tem
 $script:bad=0; $hub=$null
 function Check($ok,$what){ if($ok){"  dat   $what"}else{"  HONG  $what";$script:bad++} }
 function Ver($f){ ((Get-Item $f).VersionInfo.FileVersion -split '\.')[0..2] -join '.' }
+function Said($w){ $r=[Windows.Automation.TreeWalker]::ControlViewWalker.GetParent((El $w 'NewsGo')); @($r.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ } | Select-Object -Last 3) -join ' / ' }
 function El($w,$id){ $w.FindFirst('Descendants',(New-Object Windows.Automation.PropertyCondition($AE::AutomationIdProperty,$id))) }
 function Windows($procId){ $AE::RootElement.FindAll('Children',(New-Object Windows.Automation.PropertyCondition($AE::ProcessIdProperty,$procId))) }
 function AppWin($procId){ for($i=0;$i -lt 80;$i++){ foreach($w in (Windows $procId)){ if(El $w 'TabSet'){return $w} }; Start-Sleep -Milliseconds 150 }; throw 'khong thay cua so MousePals' }
@@ -35,7 +36,7 @@ try {
  'bam nut Cap nhat trong app'
  $a=Start-Process "$Dir\MousePals.exe" -ArgumentList $(if($src){$src}else{'--thu'}) -PassThru; $w=AppWin $a.Id; (El $w 'TabSet').GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 500
  $first=(El $w 'NewsGo').Current.Name; $t=[Diagnostics.Stopwatch]::StartNew(); Press $w 'NewsGo'; for($i=0;$i -lt 100;$i++){ $b=(El $w 'NewsGo').Current; if($b.Name -ne $first -and $b.IsEnabled){break}; Start-Sleep -Milliseconds 150 }
- Check ($b.Name -ne $first) "nut doi tu '$first' sang '$($b.Name)' ($([math]::Round($t.Elapsed.TotalSeconds,1)) giay)"; $t=[Diagnostics.Stopwatch]::StartNew(); Press $w 'NewsGo'; Check ($a.WaitForExit(60000)) 'app cu tu thoat'
+ if($b.Name -eq $first){ throw "khong thay ban moi, app bao: $(Said $w)" }; Check $true "nut doi tu '$first' sang '$($b.Name)' ($([math]::Round($t.Elapsed.TotalSeconds,1)) giay)"; $t=[Diagnostics.Stopwatch]::StartNew(); Press $w 'NewsGo'; Check ($a.WaitForExit(60000)) 'app cu tu thoat'
  for($i=0;$i -lt 80 -and -not (Mine).Count;$i++){ Start-Sleep -Milliseconds 150 }; $now=Ver "$Dir\MousePals.exe"
  Check ((Mine).Count -eq 1 -and $now -ne $old -and ($GitHubThat -or $now -eq $new)) "app tu mo lai, da la ban $now ($([math]::Round($t.Elapsed.TotalSeconds,1)) giay)"
  Check ((Get-ItemProperty $app).DisplayVersion -eq $now) 'danh sach app cua Windows ghi dung ban moi'
