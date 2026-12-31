@@ -1,7 +1,7 @@
 using System; using System.Collections.Generic; using System.Diagnostics; using System.Drawing; using System.IO; using System.Runtime.InteropServices; using System.Text; using System.Threading; using System.Windows.Forms;
 namespace DogCat
 {
-    // Bộ thử: ThuNghiem.exe hanhvi | ve [meo hoặc cho] | tieng [thư mục wav] | contro | manhinh [thư mục ảnh] | quay [cho]
+    // Bộ thử: ThuNghiem.exe hanhvi | ve [meo hoặc cho] | tieng [thư mục wav] | contro | manhinh [thư mục ảnh] | quay [cho] | capnhat | maychu <cổng> <bộ cài> <giây>
     static unsafe class ThuNghiem
     {
         static int bad, good;
@@ -15,7 +15,7 @@ namespace DogCat
         {
             Console.OutputEncoding = Encoding.UTF8;
             Settings.Dir = Path.Combine(Path.GetTempPath(), "DogCatThu");
-            if (a[0] == "hanhvi") Behaviour(); else if (a[0] == "ve") Drawing(a.Length > 1 ? a[1] : "", a.Length > 2 ? int.Parse(a[2]) : -1); else if (a[0] == "dochoi") Toys(); else if (a[0] == "contro") Cursor_(); else if (a[0] == "manhinh") Screen_(a.Length > 1 ? a[1] : null); else if (a[0] == "tieng") Sounds(a.Length > 1 ? a[1] : null); else if (a[0] == "quay") Record(a.Length > 1 && a[1] == "cho");
+            if (a[0] == "hanhvi") Behaviour(); else if (a[0] == "ve") Drawing(a.Length > 1 ? a[1] : "", a.Length > 2 ? int.Parse(a[2]) : -1); else if (a[0] == "dochoi") Toys(); else if (a[0] == "capnhat") Updates(); else if (a[0] == "maychu") { using (Hub h = new Hub(int.Parse(a[1]))) { h.Serve(a[2]); Console.WriteLine("san sang"); Console.Out.Flush(); Thread.Sleep(int.Parse(a[3]) * 1000); } return 0; } else if (a[0] == "contro") Cursor_(); else if (a[0] == "manhinh") Screen_(a.Length > 1 ? a[1] : null); else if (a[0] == "tieng") Sounds(a.Length > 1 ? a[1] : null); else if (a[0] == "quay") Record(a.Length > 1 && a[1] == "cho");
             else if (a[0] == "ranh")
             {
                 // ranh <giây yên> <giây chờ tối đa>: trả 0 khi người dùng đã ngừng tay đủ lâu và con trỏ đang hiện.
@@ -56,6 +56,73 @@ namespace DogCat
         static bool finite = true;
         static void Check(Pose p) { float* f = (float*)&p; for (int i = 0; i < sizeof(Pose) / 4; i++) if (float.IsNaN(f[i]) || Math.Abs(f[i]) > 100) finite = false; }
         static float Tri(float t, float period, float amp) { float f = t / period; f -= (float)Math.Floor(f); return amp * (f < 0.5f ? 4 * f - 1 : 3 - 4 * f); }
+
+        // Máy chủ giả trên chính máy này, đóng vai GitHub.
+        sealed class Hub : IDisposable
+        {
+            readonly System.Net.Sockets.TcpListener t; public readonly int Port; public readonly Dictionary<string, byte[]> Files = new Dictionary<string, byte[]>(); public int Short, Asked; public string Agent = "";
+            public Hub(int port) { t = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, port); t.Start(); Port = ((System.Net.IPEndPoint)t.LocalEndpoint).Port; Thread w = new Thread(Loop); w.IsBackground = true; w.Start(); }
+            public string Root { get { return "http://127.0.0.1:" + Port; } }
+            public void Dispose() { t.Stop(); }
+            void Loop()
+            {
+                while (true)
+                {
+                    try
+                    {
+                        using (System.Net.Sockets.TcpClient c = t.AcceptTcpClient()) using (Stream s = c.GetStream())
+                        {
+                            StringBuilder b = new StringBuilder(); int k; while (!b.ToString().EndsWith("\r\n\r\n") && (k = s.ReadByte()) >= 0) b.Append((char)k);
+                            string[] first = b.ToString().Split(' '); if (first.Length < 2) continue; foreach (string l in b.ToString().Split('\n')) if (l.StartsWith("User-Agent:")) Agent = l.Substring(11).Trim(); Asked++;
+                            byte[] body; bool ok = Files.TryGetValue(first[1], out body); if (!ok) body = new byte[0];
+                            byte[] head = Encoding.ASCII.GetBytes("HTTP/1.1 " + (ok ? "200 OK" : "404 Not Found") + "\r\nContent-Length: " + body.Length + "\r\nConnection: close\r\n\r\n"); s.Write(head, 0, head.Length); s.Write(body, 0, Math.Max(0, body.Length - Short));
+                        }
+                    }
+                    catch (System.Net.Sockets.SocketException) { return; } catch (ObjectDisposedException) { return; } catch (InvalidOperationException) { return; } catch (IOException) { }
+                }
+            }
+            public Release Serve(string setup)
+            {
+                byte[] b = File.ReadAllBytes(setup); FileVersionInfo v = FileVersionInfo.GetVersionInfo(setup); string sha; using (System.Security.Cryptography.SHA256 h = System.Security.Cryptography.SHA256.Create()) sha = BitConverter.ToString(h.ComputeHash(b)).Replace("-", "").ToLowerInvariant();
+                Files["/f/DogCat-Setup.exe"] = b; string json = Json("v" + v.FileMajorPart + "." + v.FileMinorPart + "." + v.FileBuildPart, "DogCat-Setup.exe", Root + "/f/DogCat-Setup.exe", "sha256:" + sha, b.Length, ""); Files["/latest"] = Encoding.UTF8.GetBytes(json);
+                Updater.UseLocal(Root + "/latest"); return Updater.Parse(json);
+            }
+        }
+        static string Json(string tag, string name, string url, string digest, long size, string more) { return "{\"tag_name\":\"" + tag + "\",\"draft\":false," + more + "\"assets\":[{\"name\":\"khac.zip\",\"size\":1},{\"name\":\"" + name + "\",\"size\":" + size + ",\"digest\":" + (digest == null ? "null" : "\"" + digest + "\"") + ",\"browser_download_url\":\"" + url + "\"}]}"; }
+        static bool Refused(Action a) { try { a(); return false; } catch (Exception e) { return e is FormatException || e is IOException || e is System.Net.WebException; } }
+
+        static void Updates()
+        {
+            const string Good = "https://github.com/naqdigitalwork-dot/DogCat/releases/download/v1.2.3/DogCat-Setup.exe", Name = "DogCat-Setup.exe"; string sum = "sha256:" + new string('a', 64);
+            Release r = Updater.Parse(Json("v1.2.3", Name, Good, sum, 700000, "")); Ok(r.Number == new Version(1, 2, 3) && r.Url == Good && r.Size == 700000 && r.Sha256 == new string('a', 64), "đọc đúng câu trả lời của GitHub");
+            Ok(Updater.Parse(Json("1.10.0", Name, Good, sum, 700000, "")).Number > new Version(1, 9, 9), "1.10.0 mới hơn 1.9.9");
+            string wrong = ""; foreach (string u in new string[] { "http://github.com/a/DogCat-Setup.exe", "https://github.com.la.example/a/DogCat-Setup.exe", "https://la.example/DogCat-Setup.exe", "https://github.com@la.example/DogCat-Setup.exe", "https://github.com:8443/a/DogCat-Setup.exe", "https://github.com/a/khac.exe", "file:///C:/DogCat-Setup.exe", "http://127.0.0.1/DogCat-Setup.exe", "" }) if (!Refused(delegate { Updater.Parse(Json("v1.2.3", Name, u, sum, 700000, "")); })) wrong += " " + u;
+            Ok(wrong == "", "địa chỉ tải lạ đều bị từ chối" + wrong);
+            wrong = ""; foreach (string j in new string[] { "", "[]", "null", "{}", "<html>", Json("moi", Name, Good, sum, 700000, ""), Json("v1.2", Name, Good, sum, 700000, ""), Json("v1.2.3", "khac.exe", Good, sum, 700000, ""), Json("v1.2.3", Name, Good, null, 700000, ""), Json("v1.2.3", Name, Good, "md5:12", 700000, ""), Json("v1.2.3", Name, Good, sum, 0, ""), Json("v1.2.3", Name, Good, sum, 9999999999, ""), Json("v1.2.3", Name, Good, sum, 700000, "\"prerelease\":true,") }) if (!Refused(delegate { Updater.Parse(j); })) wrong += " [" + j + "]";
+            Ok(wrong == "", "câu trả lời hỏng, thiếu mã kiểm tra, bản thử nghiệm đều bị từ chối" + wrong);
+
+            string exe = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DogCat.exe"), dir = Path.Combine(Path.GetTempPath(), "DogCat-CapNhat"); Directory.CreateDirectory(dir);
+            using (Hub h = new Hub(0))
+            {
+                Updater.UseLocal("http://la.example/latest"); h.Serve(exe); int last = -1, steps = 0; bool up = true; r = Updater.Ask();
+                string f = Updater.Download(r, delegate(int p) { up &= p > last; last = p; steps++; }); Ok(File.ReadAllBytes(f).Length == r.Size && last == 100 && up && steps > 1, "tải đủ file, phần trăm tăng dần tới 100 (" + steps + " bước)");
+                Ok(h.Agent == "DogCat/" + Updater.Current && h.Asked == 2, "chỉ gửi tên app và số phiên bản (" + h.Agent + ")"); File.Delete(f);
+                Func<bool> clean = delegate { return Directory.GetFiles(dir).Length == 0; }; Action<int> none = delegate { };
+                byte[] real = h.Files["/f/DogCat-Setup.exe"], bad = (byte[])real.Clone(); bad[bad.Length / 2] ^= 1; h.Files["/f/DogCat-Setup.exe"] = bad; Ok(Refused(delegate { Updater.Download(r, none); }) && clean(), "file bị sửa một bit: từ chối và xoá");
+                byte[] big = new byte[real.Length + 1000]; real.CopyTo(big, 0); h.Files["/f/DogCat-Setup.exe"] = big; Ok(Refused(delegate { Updater.Download(r, none); }) && clean(), "file dài hơn công bố: từ chối và xoá");
+                h.Files["/f/DogCat-Setup.exe"] = real; h.Short = 5000; Ok(Refused(delegate { Updater.Download(r, none); }) && clean(), "đứt mạng giữa chừng: từ chối và xoá"); h.Short = 0;
+                Version keep = r.Number; r.Number = new Version(8, 8, 8); Ok(Refused(delegate { Updater.Download(r, none); }) && clean(), "số phiên bản không khớp: từ chối và xoá"); r.Number = keep;
+                h.Files.Remove("/latest"); string say = ""; try { Updater.Ask(); } catch (Exception e) { say = Updater.Explain(e); } Ok(say == "GitHub chưa có bản phát hành nào.", "báo lỗi bằng tiếng Việt (" + say + ")");
+
+                // Cả vòng qua UpdateDesk, giao diện là một hàng đợi. Thư mục không có GoBo.exe nên không được cài đè.
+                h.Serve(exe); System.Collections.Concurrent.BlockingCollection<Action> ui = new System.Collections.Concurrent.BlockingCollection<Action>(); UpdateDesk d = new UpdateDesk(delegate(Action a) { ui.Add(a); }, dir); int before = h.Asked;
+                d.Tick(true); Ok(!d.Busy && h.Asked == before, "vừa mở app thì chưa hỏi ngay"); d.Press(); Ok(d.Busy && d.Stage == UpdateStage.Checking, "bấm Kiểm tra: đang hỏi"); d.Press(); Action next; while (d.Busy && ui.TryTake(out next, 8000)) next();
+                Ok(d.Stage == UpdateStage.Found && d.New.Number == r.Number && h.Asked == before + 1 && d.Button == "Tải về", "thấy bản mới, bấm dồn vẫn chỉ hỏi một lần, bản không cài thì chỉ mời tải về (" + d.Button + ")");
+            }
+            UpdateDesk off = new UpdateDesk(delegate(Action a) { a(); }, dir); typeof(UpdateDesk).GetField("due", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(off, DateTime.MinValue); off.Tick(false); Ok(!off.Busy, "tắt công tắc thì không tự hỏi dù đã tới giờ");
+            Settings c = new Settings(); c.Told = "1.2.0\", \"On\": false, \"x\": \""; c.Fix(); Ok(c.Told == "" && c.AskUpdate, "số phiên bản đã báo chỉ nhận chữ số và dấu chấm");
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
 
         static void Behaviour()
         {

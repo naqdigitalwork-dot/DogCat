@@ -12,8 +12,9 @@ using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("DogCat")]
 [assembly: AssemblyProduct("DogCat")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyCompany("ChuVanQuay")]
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace DogCat
@@ -22,16 +23,18 @@ namespace DogCat
     {
         const int HotkeyId = 0x4D43;
         static Settings cfg; static Overlay overlay; static MainWindow window; static Forms.NotifyIcon tray; static Application app;
-        static TrayMenu menu; static bool testing;
+        static TrayMenu menu; static UpdateDesk desk; static bool testing, tipIsNews;
 
         [STAThread]
         static int Main(string[] args)
         {
-            bool quiet = false, leave = false; string shots = null;
+            bool quiet = false, leave = false, renewed = false; string shots = null;
             foreach (string a in args)
             {
                 if (a == "--an") quiet = true;
                 else if (a == "--thoat") leave = true;
+                else if (a == "--da-cap-nhat") quiet = renewed = true;      // bộ cài mở lại app sau khi cập nhật
+                else if (a.StartsWith("--nguon=")) Updater.UseLocal(a.Substring(8));
                 else if (a.StartsWith("--data=")) Settings.Dir = Path.GetFullPath(a.Substring(7));
                 else if (a.StartsWith("--chup=")) { shots = Path.GetFullPath(a.Substring(7)); testing = true; }
             }
@@ -57,13 +60,15 @@ namespace DogCat
                 bool hot = !testing && Native.RegisterHotKey(h, HotkeyId, 0x4003, 0x4D);       // Ctrl+Alt+M
                 window.SetHotkeyNote(hot || testing ? "Ctrl + Alt + M: bật hoặc tắt. Đóng cửa sổ thì DogCat vẫn chạy." : "Phím Ctrl + Alt + M đang bị phần mềm khác dùng. Bật tắt ở đây hoặc ở khay hệ thống.");
                 menu = new TrayMenu(window.Looks); menu.Changed = Change; menu.OpenApp = ShowWindow; menu.Leave = Quit; SyncTray();
+                desk = new UpdateDesk(delegate(Action a) { app.Dispatcher.BeginInvoke(a); }, AppDomain.CurrentDomain.BaseDirectory); desk.Changed = ShowUpdate; menu.Renew = window.Renew = desk.Press; ShowUpdate();
                 if (!testing) BuildTray();
+                if (renewed && tray != null) tray.ShowBalloonTip(5000, "DogCat đã lên bản " + Updater.Current, "Cài đặt của bạn được giữ nguyên.", Forms.ToolTipIcon.None);
                 DispatcherTimer watch = new DispatcherTimer(); watch.Interval = TimeSpan.FromSeconds(1);
-                watch.Tick += delegate { if (overlay.Stalled && SystemCursor.Hidden) { SystemCursor.Restore(); Log.Write("Luồng mèo bị treo, đã trả lại mũi tên."); } };
+                watch.Tick += delegate { if (overlay.Stalled && SystemCursor.Hidden) { SystemCursor.Restore(); Log.Write("Luồng mèo bị treo, đã trả lại mũi tên."); } if (!testing) desk.Tick(cfg.AskUpdate); };
                 watch.Start();
                 RegisteredWaitHandle rw = ThreadPool.RegisterWaitForSingleObject(show, delegate { app.Dispatcher.BeginInvoke(new Action(ShowWindow)); }, null, -1, false);
                 RegisteredWaitHandle re = ThreadPool.RegisterWaitForSingleObject(end, delegate { app.Dispatcher.BeginInvoke(new Action(Quit)); }, null, -1, true);
-                if (testing) app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(delegate { ScreenTest.Run(shots, window, menu, overlay, Quit); }));
+                if (testing) app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(delegate { ScreenTest.Run(shots, window, menu, overlay, desk, Quit); }));
                 if (!quiet) ShowWindow();
                 try { app.Run(); }
                 finally { rw.Unregister(null); re.Unregister(null); if (hot) Native.UnregisterHotKey(h, HotkeyId); if (tray != null) tray.Dispose(); overlay.Stop(); }
@@ -99,16 +104,25 @@ namespace DogCat
             tray = new Forms.NotifyIcon(); tray.Icon = new System.Drawing.Icon(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets\\app.ico"), Forms.SystemInformation.SmallIconSize); tray.Text = "DogCat";
             tray.MouseUp += delegate(object o, Forms.MouseEventArgs e) { if (e.Button == Forms.MouseButtons.Right) menu.Toggle(Forms.Cursor.Position); };
             tray.DoubleClick += delegate { ShowWindow(); };
+            tray.BalloonTipClicked += delegate { if (tipIsNews) menu.Popup(Forms.Cursor.Position, false); };
             tray.Visible = true;
             window.IsVisibleChanged += delegate
             {
                 if (window.IsVisible || window.ReallyClose || cfg.TrayTip) return;
-                tray.ShowBalloonTip(5000, "DogCat vẫn đang chạy", "Mở lại hoặc thoát ở biểu tượng mèo và chó cạnh đồng hồ.", Forms.ToolTipIcon.None);
+                tipIsNews = false; tray.ShowBalloonTip(5000, "DogCat vẫn đang chạy", "Mở lại hoặc thoát ở biểu tượng mèo và chó cạnh đồng hồ.", Forms.ToolTipIcon.None);
                 Settings c = cfg.Copy(); c.TrayTip = true; Change(c);
             };
         }
 
         static void SyncTray() { menu.Sync(cfg); }
+
+        // Mỗi bản mới chỉ báo bằng thông báo của Windows một lần, sau đó chỉ còn khung ở bảng cạnh đồng hồ.
+        static void ShowUpdate()
+        {
+            menu.ShowUpdate(desk); window.ShowUpdate(desk); if (testing || tray == null || desk.Stage != UpdateStage.Found || cfg.Told == desk.New.Number.ToString()) return;
+            if (!desk.Asked) { tipIsNews = true; tray.ShowBalloonTip(8000, "DogCat có bản " + desk.New.Number, "Bấm vào đây, hoặc bấm phải vào biểu tượng cạnh đồng hồ, rồi chọn " + desk.Button + ".", Forms.ToolTipIcon.None); }
+            Settings c = cfg.Copy(); c.Told = desk.New.Number.ToString(); Change(c);
+        }
     }
 
     // --chup=<thư mục>: mở cửa sổ thật, chụp từng trang rồi tự thoát. Không ẩn mũi tên, không ghi cài đặt.
@@ -126,7 +140,7 @@ namespace DogCat
             }
         }
 
-        public static void Run(string dir, MainWindow w, TrayMenu m, Overlay o, Action quit)
+        public static void Run(string dir, MainWindow w, TrayMenu m, Overlay o, UpdateDesk d, Action quit)
         {
             Directory.CreateDirectory(dir);
             Settings basic = o.Cfg.Copy();
@@ -158,6 +172,12 @@ namespace DogCat
                 }
                 File.WriteAllLines(Path.Combine(dir, "menu.txt"), lines.ToArray());
             });
+            Release fake = new Release(); fake.Number = new Version(9, 9, 9);
+            add("menu-5-banmoi", delegate { m.Popup(far, true); d.Pretend(UpdateStage.Found, fake, 0, ""); });
+            add("menu-6-dangtai", delegate { d.Pretend(UpdateStage.Loading, fake, 45, ""); });
+            add("menu-7-loi-130", delegate { Settings c = basic.Copy(); c.FontScale = 130; w.Changed(c); d.Pretend(UpdateStage.Failed, fake, 0, "Không kết nối được GitHub. Xem lại mạng rồi thử lại."); });
+            add("12-caidat-banmoi", delegate { w.Changed(basic.Copy()); d.Pretend(UpdateStage.Found, fake, 0, ""); w.OpenTab(3); w.ScrollSettings(); });
+            add("13-caidat-moinhat", delegate { d.Pretend(UpdateStage.Latest, null, 0, ""); });
             string pending = null; DispatcherTimer t = new DispatcherTimer(DispatcherPriority.Background); t.Interval = TimeSpan.FromMilliseconds(1100);
             t.Tick += delegate
             {

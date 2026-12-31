@@ -14,7 +14,7 @@ Cần Windows 10 hoặc 11, bản 64-bit. App mới được thử trên Windows
 
 App chưa có chữ ký số nên lần đầu Windows có thể hiện bảng xanh "Windows protected your PC". Nếu bạn tin file này thì bấm *More info* rồi *Run anyway*, hoặc tự build từ mã nguồn bên dưới.
 
-**Cập nhật:** tải bản mới rồi mở lên, cài đặt cũ được giữ nguyên. **Gỡ bỏ:** Settings, Apps, Installed apps, DogCat.
+**Cập nhật:** khi có bản mới, bảng ở khay đồng hồ hiện nút *Cập nhật*. Bấm nút đó là xong, cài đặt cũ được giữ nguyên. Bản 1.0.1 trở về trước chưa có nút này nên phải tải bộ cài mới một lần. **Gỡ bỏ:** Settings, Apps, Installed apps, DogCat.
 
 **Bật hoặc tắt nhanh: Ctrl + Alt + M.** Thoát hẳn: bấm phải vào biểu tượng cạnh đồng hồ, chọn *Thoát*.
 
@@ -24,6 +24,7 @@ App chưa có chữ ký số nên lần đầu Windows có thể hiện bảng x
 - Chỗ bấm luôn rõ: mèo có chấm vàng, chó có khúc xương, đầu xương chìa ra là chỗ bấm.
 - Hiện được trong video quay màn hình, vì con vật chính là con trỏ của Windows.
 - Đồ chơi thả ra màn hình: cuộn len cho mèo, khúc xương cho chó.
+- Báo khi có bản mới, cập nhật bằng một nút.
 - Chỉnh được cỡ con vật, cỡ chữ, tiếng kêu, vị trí điểm trỏ, tự ẩn khi toàn màn hình.
 
 | Sân chơi | Bảng ở khay đồng hồ |
@@ -36,7 +37,7 @@ Cách dùng đầy đủ và mẹo quay video: [HUONG_DAN.md](HUONG_DAN.md).
 - Đọc vị trí và nút chuột để con vật phản ứng. Không đọc bàn phím, ngoài phím tắt Ctrl + Alt + M.
 - Tạm thay con trỏ của Windows và trả lại khi thoát. `DogCatCanh.exe` đứng canh để trả lại mũi tên nếu app bị tắt ngang. Lỡ mất mũi tên thì nhấn Win + R, dán `%LOCALAPPDATA%\Programs\DogCat\DogCatCanh.exe` rồi Enter.
 - App nằm trong `%LOCALAPPDATA%\Programs\DogCat`, cài đặt nằm ở thư mục `DuLieu` trong đó. Registry chỉ có mục để gỡ app và mục *Khởi động cùng Windows* nếu bạn bật.
-- Mã nguồn không có phần nào kết nối mạng.
+- Chỉ kết nối mạng để cập nhật: lúc mở app và mỗi ngày một lần hỏi GitHub số phiên bản mới nhất, và tải bộ cài khi bạn bấm *Cập nhật*. Bộ cài phải khớp mã SHA-256 mà GitHub công bố thì mới được chạy. Không gửi thông tin gì về máy hay cách bạn dùng app. Tắt ở Cài đặt, mục *Tự xem có bản mới*.
 
 ## Tự build
 Không cần Visual Studio, chỉ dùng trình biên dịch C# có sẵn trong Windows (.NET Framework 4.x).
@@ -59,6 +60,7 @@ DogCat turns your Windows mouse cursor into a small cat or dog. It walks and run
 - **Run it:** download [DogCat-Setup.exe](https://github.com/naqdigitalwork-dot/DogCat/releases/latest/download/DogCat-Setup.exe), open it and click *Cài đặt* (Install). No admin rights needed. Windows 10 or 11, 64-bit. Only tested on Windows 11 so far. The interface is in Vietnamese.
 - **Toggle:** Ctrl + Alt + M. **Quit:** right-click the tray icon and choose *Thoát*. **Uninstall:** Settings, Apps, Installed apps.
 - **Unsigned:** SmartScreen may warn you on first launch. You can build it yourself with `Build.bat`, which only needs the C# compiler that ships with Windows.
-- **Privacy:** it reads mouse position and buttons, registers one hotkey, and contains no networking code.
+- **Updates:** when a new version is out, the tray panel shows a *Cập nhật* (Update) button. Versions up to 1.0.1 do not have it, so download the installer once.
+- **Privacy:** it reads mouse position and buttons and registers one hotkey. It goes online only to ask GitHub for the latest version number (at launch and once a day, can be turned off) and to download the installer when you click Update.
 - **Lost your arrow?** Press Win + R and run `%LOCALAPPDATA%\Programs\DogCat\DogCatCanh.exe` to restore it.
 - **Author:** ChuVanQuay. **License:** MIT. The bark is a CC0 recording by Brandon Morris.

@@ -8,9 +8,10 @@ namespace DogCat
 {
     class Settings
     {
-        public bool On = true, HideArrow = true, ShowDot = true, HeadMode = false, HideFull = true, Yarn = false, TrayTip = false, InVideo = true;
+        public bool On = true, HideArrow = true, ShowDot = true, HeadMode = false, HideFull = true, Yarn = false, TrayTip = false, InVideo = true, AskUpdate = true;
         public bool Orange = false;                 // Orange và HeadMode chỉ để đọc file cài đặt cũ, bản mới dùng Pet và Place
         public int Size = 56, RestAfter = 20, FontScale = 100, Sound = 2, Pet = -1, Place = Stand.Feet;      // Sound: 0 tắt, 1 nhỏ, 2 vừa, 3 to
+        public string Told = "";                    // bản mới đã báo bằng thông báo, để không báo lại mỗi lần mở máy
 
         public const int DefaultSize = 56;
         public static string Dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DuLieu");
@@ -27,6 +28,7 @@ namespace DogCat
             Place = Math.Max(Stand.Feet, Math.Min(Stand.Head, Place));
             Pet = Pet >= Pets.Count ? 0 : (int)Coat;
             Sound = Math.Max(0, Math.Min(3, Sound));
+            if (Told == null || !System.Text.RegularExpressions.Regex.IsMatch(Told, @"^[\d.]{0,20}$")) Told = "";
             if (FontScale != 115 && FontScale != 130) FontScale = 100;
         }
 
@@ -47,8 +49,8 @@ namespace DogCat
                 Directory.CreateDirectory(Dir);
                 string tmp = FilePath + ".tmp";
                 File.WriteAllText(tmp, "{" + string.Join(", ", new string[] {
-                    J("On", On), J("HideArrow", HideArrow), J("ShowDot", ShowDot), J("HideFull", HideFull), J("Yarn", Yarn), J("TrayTip", TrayTip), J("InVideo", InVideo),
-                    "\"Size\": " + Size, "\"RestAfter\": " + RestAfter, "\"FontScale\": " + FontScale, "\"Sound\": " + Sound, "\"Pet\": " + Pet, "\"Place\": " + Place }) + "}", new UTF8Encoding(false));
+                    J("On", On), J("HideArrow", HideArrow), J("ShowDot", ShowDot), J("HideFull", HideFull), J("Yarn", Yarn), J("TrayTip", TrayTip), J("InVideo", InVideo), J("AskUpdate", AskUpdate),
+                    "\"Size\": " + Size, "\"RestAfter\": " + RestAfter, "\"FontScale\": " + FontScale, "\"Sound\": " + Sound, "\"Pet\": " + Pet, "\"Place\": " + Place, "\"Told\": \"" + Told + "\"" }) + "}", new UTF8Encoding(false));
                 if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null); else File.Move(tmp, FilePath);
             }
             catch (Exception e) { Log.Write("Lưu cài đặt lỗi: " + e.Message); }

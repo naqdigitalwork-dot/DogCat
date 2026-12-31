@@ -39,6 +39,11 @@ Chỉnh tiếng ở Cài đặt, mục *Tiếng kêu* (tắt, nhỏ, vừa, to),
 - **Cơ chế**: xem mèo cỡ lớn, 8 hướng, chạy chậm, từng khung, hiện xương.
 - **Cài đặt**: con vật, cỡ, vị trí điểm trỏ, có mặt trong video quay, tiếng kêu, dấu chỉ điểm bấm (mèo là chấm vàng có tâm ở chỗ bấm, chó có khúc xương dưới chân, đầu xương chìa ra là chỗ bấm; chó quay mặt theo hướng chuột đi, xương luôn ở phía trước), giờ ngủ, khởi động cùng Windows, cỡ chữ.
 
+## Cập nhật
+Lúc mở app và mỗi ngày một lần, DogCat hỏi GitHub số phiên bản mới nhất. Có bản mới thì Windows báo một lần, và bảng ở biểu tượng cạnh đồng hồ hiện khung đen kèm nút *Cập nhật*. Bấm nút đó thì app tải bộ cài, kiểm tra, cài rồi tự mở lại, cài đặt của bạn được giữ nguyên. App không bao giờ tự cài khi bạn chưa bấm.
+
+Muốn xem ngay: Cài đặt, mục cuối, bấm *Kiểm tra*. Không muốn app tự hỏi: tắt mục *Tự xem có bản mới*. Cập nhật hỏng giữa chừng thì app quay lại đúng bản cũ.
+
 ## Khi nào mũi tên thường quay lại
 - Trên menu Start, ô tìm kiếm, bảng thông báo, Alt + Tab, nếu đã tắt mục *Có mặt trong video quay*: khi đó con vật là cửa sổ thường và không đè lên các chỗ này được.
 - Màn khoá và bảng hỏi quyền quản trị.
@@ -54,6 +59,7 @@ Lỡ mất mũi tên: nhấn Win + R, dán `%LOCALAPPDATA%\Programs\DogCat\DogCa
 - `src\Overlay.cs`: mèo trên màn hình. `src\SystemCursor.cs`: ẩn mũi tên, đặt mèo làm con trỏ, trả mũi tên. `src\Sound.cs`: tạo và phát tiếng kêu. `src\MainWindow.cs`, `src\ui.xaml`: cửa sổ. `src\TrayMenu.cs`, `src\tray.xaml`: bảng ở khay đồng hồ.
 - Tiếng gâu là bản thu chó thật: "Dog barking mono" của Brandon Morris (HaelDB gửi lên opengameart.org), giấy phép CC0, dùng tự do. File gốc ở `TiengThu\goc`, cắt và lọc gió bằng `tools\cat_tieng_gau.py`. Các tiếng khác do app tự tạo.
 - `DongGoi.bat` tạo bộ cài một file từ `setup\CaiDat.cs` và `setup\caidat.xaml`. `tools\thu_bo_cai.ps1` thử cài, cập nhật, gỡ trong một thư mục riêng.
+- `src\Update.cs`: hỏi GitHub, tải và kiểm tra bộ cài. `tools\thu_cap_nhat.ps1` thử cập nhật thật từ bộ cài cũ sang bộ cài mới qua một máy chủ giả trên máy.
 - Logo vẽ bằng `Fx.Logo`; `tools\TaoIcon.cs` xuất nó ra `assets\app.ico`.
-- Cờ dòng lệnh: `--an` (chạy ẩn), `--thoat`, `--data=<thư mục>`, `--chup=<thư mục>` (chụp từng trang).
+- Cờ dòng lệnh: `--an` (chạy ẩn), `--thoat`, `--data=<thư mục>`, `--chup=<thư mục>` (chụp từng trang), `--nguon=http://127.0.0.1:<cổng>/latest` (thử cập nhật với máy chủ trên máy này).
 - Cài đặt nằm ở `DuLieu\caidat.json`, nhật ký lỗi ở `DuLieu\dogcat.log`.

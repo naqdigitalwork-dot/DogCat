@@ -34,6 +34,15 @@
         <TextBlock x:Name="State" FontSize="15" Foreground="#454543"/>
       </StackPanel>
     </DockPanel>
+    <Border x:Name="News" CornerRadius="17" Background="#141414" Padding="16,10,10,10" Margin="0,0,0,12" Visibility="Collapsed">
+      <DockPanel>
+        <Button x:Name="NewsGo" DockPanel.Dock="Right" Style="{DynamicResource Pill}" Background="#E8B53A" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center"/>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="NewsHead" FontWeight="SemiBold" Foreground="#F7F7F3" TextWrapping="Wrap"/>
+          <TextBlock x:Name="NewsNote" FontSize="15" Foreground="#D5D5CF" TextWrapping="Wrap"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
     <UniformGrid x:Name="PetRow" Rows="1" Margin="-3,0"/>
     <Border CornerRadius="17" Background="#F7F7F3" Margin="0,10,0,12">
       <StackPanel>

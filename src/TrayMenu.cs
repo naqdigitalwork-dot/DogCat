@@ -22,7 +22,7 @@ namespace DogCat
 
         readonly FrameworkElement root; readonly RadioButton[] pets = new RadioButton[Pets.Count]; readonly IntPtr handle;
         Settings cfg; DateTime closed = DateTime.MinValue; bool stay; int level = 2;      // mức tiếng dùng khi bật lại
-        public Action<Settings> Changed; public Action OpenApp, Leave;
+        public Action<Settings> Changed; public Action OpenApp, Leave, Renew; System.Drawing.Point spot;
 
         T Find<T>(string name) where T : class { return root.FindName(name) as T; }
 
@@ -45,6 +45,7 @@ namespace DogCat
             Find<CheckBox>("Power").Click += delegate { Update(delegate(Settings c) { c.On = !c.On; }); };
             Find<CheckBox>("Toy").Click += delegate { Update(delegate(Settings c) { c.Yarn = !c.Yarn; }); };
             Find<CheckBox>("Voice").Click += delegate { Update(delegate(Settings c) { c.Sound = c.Sound > 0 ? 0 : level; }); };
+            Find<Button>("NewsGo").Click += delegate { Renew(); };
             Find<Button>("Open").Click += delegate { Shut(); OpenApp(); };
             Find<Button>("Leave").Click += delegate { Shut(); Leave(); };
             PreviewKeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Escape) { Shut(); e.Handled = true; } };
@@ -66,18 +67,30 @@ namespace DogCat
             double k = c.FontScale / 100.0; root.LayoutTransform = k == 1 ? null : new ScaleTransform(k, k);
         }
 
+        // Khung đen chỉ hiện khi có bản mới. Chữ đổi làm bảng cao thấp khác đi, nên đang mở thì xếp lại chỗ.
+        public void ShowUpdate(UpdateDesk d)
+        {
+            Find<FrameworkElement>("News").Visibility = d.New != null ? Visibility.Visible : Visibility.Collapsed; Find<TextBlock>("NewsHead").Text = d.Head; Find<TextBlock>("NewsNote").Text = d.Note;
+            Button go = Find<Button>("NewsGo"); go.Content = d.Button; go.Visibility = d.Busy ? Visibility.Collapsed : Visibility.Visible; if (IsVisible) { UpdateLayout(); Settle(); }
+        }
+
+        void Settle()
+        {
+            Native.RECT r; Native.GetWindowRect(handle, out r); System.Drawing.Point p = Spot(spot, r.Right - r.Left, r.Bottom - r.Top, System.Windows.Forms.Screen.FromPoint(spot).WorkingArea);
+            SetWindowPos(handle, IntPtr.Zero, p.X, p.Y, 0, 0, MoveOnly);
+        }
+
         // Bấm vào biểu tượng khi bảng đang mở: bảng đã tự đóng ngay trước đó, nên không mở lại.
         public void Toggle(System.Drawing.Point at) { if ((DateTime.UtcNow - closed).TotalMilliseconds > 300) Popup(at, false); }
 
         // at: toạ độ pixel thật của chuột. Bảng nằm sát thanh tác vụ, không tràn khỏi vùng làm việc của màn hình đó.
         public void Popup(System.Drawing.Point at, bool forTest)
         {
-            stay = forTest; int hide = 1, show = 0; DwmSetWindowAttribute(handle, Cloak, ref hide, 4);
+            stay = forTest; spot = at; int hide = 1, show = 0; DwmSetWindowAttribute(handle, Cloak, ref hide, 4);
             try
             {
                 SetWindowPos(handle, IntPtr.Zero, at.X, at.Y, 0, 0, MoveOnly); Show(); UpdateLayout();      // sang đúng màn hình trước để có đúng cỡ theo DPI
-                Native.RECT r; Native.GetWindowRect(handle, out r); int w = r.Right - r.Left, h = r.Bottom - r.Top; System.Drawing.Point p = Spot(at, w, h, System.Windows.Forms.Screen.FromPoint(at).WorkingArea);
-                SetWindowPos(handle, IntPtr.Zero, p.X, p.Y, 0, 0, MoveOnly);
+                Settle();
             }
             finally { DwmSetWindowAttribute(handle, Cloak, ref show, 4); }
             if (!forTest) { SetForegroundWindow(handle); Activate(); }

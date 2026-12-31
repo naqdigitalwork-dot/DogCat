@@ -11,7 +11,7 @@ public static class Cam { [StructLayout(LayoutKind.Sequential)] struct R { publi
 "@
 $run='HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'; $app='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\DogCat'
 $menu=Join-Path ([Environment]::GetFolderPath('Programs')) 'DogCat.lnk'; $desk=Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'DogCat.lnk'
-$script:bad=0
+$script:bad=0; $ver=((Get-Item $Setup).VersionInfo.FileVersion -split '\.')[0..2] -join '.'
 function Check($ok,$what){ if($ok){"  dat   $what"}else{"  HONG  $what";$script:bad++} }
 function Win($procId){ $c=New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ProcessIdProperty,$procId); for($i=0;$i -lt 60;$i++){ $w=[Windows.Automation.AutomationElement]::RootElement.FindFirst('Children',$c); if($w){return $w}; Start-Sleep -Milliseconds 150 }; throw 'khong thay cua so' }
 function El($w,$id){ $w.FindFirst('Descendants',(New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::AutomationIdProperty,$id))) }
@@ -27,18 +27,19 @@ try {
  Press $w 'Main'; Check (Until $w 'Xong*') 'bam Cai dat thi bao Xong'; Snap $w '2.png'; Press $w 'Other'; Check ($p.WaitForExit(5000)) 'bam Dong thi thoat'
  Check ((Get-ChildItem $Dir -Recurse -File).Count -eq 7) 'du 7 file'; Check (-not (Get-ChildItem $Dir -Recurse -Filter *.moi)) 'khong sot file tam'
  $sa=New-Object -ComObject Shell.Application; function Goal($l){ $sa.Namespace((Split-Path $l)).ParseName((Split-Path $l -Leaf)).GetLink.Path }; Check ((Goal $menu) -eq "$Dir\DogCat.exe") "bieu tuong menu Start tro dung: $(Goal $menu)"; Check ((Goal $desk) -eq "$Dir\DogCat.exe") 'bieu tuong ngoai man hinh tro dung'
- $k=Get-ItemProperty $app; Check ($k.DisplayVersion -eq '1.0.1' -and $k.InstallLocation -eq $Dir -and $k.UninstallString -eq ('"'+$Dir+'\GoBo.exe" --go')) "co trong danh sach app cua Windows ($($k.DisplayName) $($k.DisplayVersion), $($k.EstimatedSize) KB)"
+ $k=Get-ItemProperty $app; Check ($k.DisplayVersion -eq $ver -and $k.InstallLocation -eq $Dir -and $k.UninstallString -eq ('"'+$Dir+'\GoBo.exe" --go')) "co trong danh sach app cua Windows ($($k.DisplayName) $($k.DisplayVersion), $($k.EstimatedSize) KB)"
  'app chay tu cho da cai'
- $q=Start-Process "$Dir\DogCat.exe" -ArgumentList ('"--chup='+$Out+'\app"') -PassThru; Check ($q.WaitForExit(35000)) 'chay va tu thoat'; Check ((Get-ChildItem "$Out\app" -Filter *.png).Count -eq 15) 'chup du 15 trang'
+ $q=Start-Process "$Dir\DogCat.exe" -ArgumentList ('"--chup='+$Out+'\app"') -PassThru; Check ($q.WaitForExit(35000)) 'chay va tu thoat'; Check ((Get-ChildItem "$Out\app" -Filter *.png).Count -eq 20) 'chup du 20 trang'
  'cap nhat'
  New-Item "$Dir\DuLieu" -ItemType Directory -Force | Out-Null; Set-Content "$Dir\DuLieu\caidat.json" '{"Pet": 3}'; Set-Content "$Dir\cua_toi.txt" 'giu lai'; Set-ItemProperty $app DisplayVersion '1.0.0'; Set-Content "$Dir\HUONG_DAN.md" 'cu'
  $p=Start-Process $Setup -PassThru -ArgumentList ('"--thu-muc='+$Dir+'"'); $w=Win $p.Id; Check (Until $w 'C*DogCat') 'nhan ra ban cu'; Snap $w '3.png'; Press $w 'Other'; $null=$p.WaitForExit(5000)
  $r0=(Get-ItemProperty $run -Name DogCat -ErrorAction SilentlyContinue).DogCat
- Check ((Quiet $Setup ('--im-lang "--thu-muc='+$Dir+'"')) -eq 0) 'cap nhat im lang'; Check ((Get-Content "$Dir\DuLieu\caidat.json") -eq '{"Pet": 3}') 'giu cai dat cu'; Check ((Get-Item "$Dir\HUONG_DAN.md").Length -gt 1000 -and (Get-ItemProperty $app).DisplayVersion -eq '1.0.1') 'file va so phien ban da moi'
+ Check ((Quiet $Setup ('--im-lang "--thu-muc='+$Dir+'"')) -eq 0) 'cap nhat im lang'; Check ((Get-Content "$Dir\DuLieu\caidat.json") -eq '{"Pet": 3}') 'giu cai dat cu'; Check ((Get-Item "$Dir\HUONG_DAN.md").Length -gt 1000 -and (Get-ItemProperty $app).DisplayVersion -eq $ver) 'file va so phien ban da moi'
  Check ((Get-ItemProperty $run -Name DogCat -ErrorAction SilentlyContinue).DogCat -eq $r0) 'im lang thi khong dung toi muc tu chay'
  'file bi khoa giua chung'
+ Copy-Item "$Dir\DogCatCanh.exe" "$Out\canh.exe"; Set-Content "$Dir\DogCatCanh.exe" 'ban cu'
  $lock=[IO.File]::Open("$Dir\DogCat.exe.config",'Open','Read','Read'); $h=(Get-FileHash "$Dir\DogCat.exe").Hash; $code=Quiet $Setup ('--im-lang "--thu-muc='+$Dir+'"'); $lock.Close()
- Check ($code -eq 1) 'bao loi'; Check (-not (Get-ChildItem $Dir -Recurse -Filter *.moi)) 'don file tam'; Check ((Test-Path "$Dir\DogCatCanh.exe") -and (Test-Path "$Dir\DogCat.exe.config") -and (Get-FileHash "$Dir\DogCat.exe").Hash -eq $h) 'app cu van du file'
+ Check ($code -eq 1) 'bao loi'; Check (-not (Get-ChildItem $Dir -Recurse -Filter *.moi)) 'don file tam'; Check ((Get-Content "$Dir\DogCatCanh.exe") -eq 'ban cu' -and (Test-Path "$Dir\DogCat.exe.config") -and (Get-FileHash "$Dir\DogCat.exe").Hash -eq $h -and -not (Get-ChildItem $Dir -Recurse -Filter *.cu)) 'tra lai du file cua ban cu'; Copy-Item "$Out\canh.exe" "$Dir\DogCatCanh.exe" -Force
  'go bang cua so'
  Start-Process "$Dir\GoBo.exe" -ArgumentList '--go'; for($i=0;$i -lt 40;$i++){ $g=Get-Process DogCat-GoBo -ErrorAction SilentlyContinue | Select-Object -First 1; if($g){break}; Start-Sleep -Milliseconds 150 }
  $w=Win $g.Id; $null=Until $w '*DogCat?'; Snap $w '4.png'; Press $w 'Main'; Check (Until $w '* DogCat') 'bam Go thi bao xong'; Snap $w '5.png'; Press $w 'Main'; $null=$g.WaitForExit(5000)

@@ -27,9 +27,9 @@ namespace DogCat
         readonly CatView mech = new CatView(); bool playing = true, sliding; float frame, speed = 1; double last; int tick;
         readonly List<RadioButton> clipButtons = new List<RadioButton>(), dirButtons = new List<RadioButton>(), coatButtons = new List<RadioButton>(), soundButtons = new List<RadioButton>();
         Border volFill; TextBlock volText; bool volDrag; string hotkeyNote = "";
-        TextBlock sizeText; CheckBox yarnSwitch; TextBlock yarnTitle, markTitle; string soundProblem = "";
+        TextBlock sizeText; CheckBox yarnSwitch; TextBlock yarnTitle, markTitle, newsTitle; Button newsGo; string soundProblem = "";
         public bool ReallyClose;
-        public Action<Settings> Changed;
+        public Action<Settings> Changed; public Action Renew;
 
         T Find<T>(string name) where T : class { return root.FindName(name) as T; }
         static Brush B(byte r, byte g, byte b) { SolidColorBrush s = new SolidColorBrush(Color.FromRgb(r, g, b)); s.Freeze(); return s; }
@@ -326,7 +326,16 @@ namespace DogCat
             });
             Row("Khởi động cùng Windows", "Chạy ngầm, cửa sổ này không hiện lên.", auto);
             Row("Cỡ chữ của cửa sổ này", null, Choice("font", new string[] { "100%", "115%", "130%" }, new object[] { 100, 115, 130 }, cfg.FontScale, delegate(object v) { Update(delegate(Settings c) { c.FontScale = (int)v; }); }, null));
+            Row("Tự xem có bản mới", "Lúc mở app và mỗi ngày một lần, DogCat hỏi GitHub số phiên bản mới nhất. Không tự cài, bạn bấm Cập nhật thì mới tải.", Switch(cfg.AskUpdate, delegate(bool v) { Update(delegate(Settings c) { c.AskUpdate = v; }); }));
+            newsGo = new Button(); newsGo.Name = "NewsGo"; newsGo.Style = (Style)root.FindResource("Pill"); newsGo.MinWidth = 120; newsGo.Click += delegate { Renew(); }; newsTitle = Row("", "", newsGo);
         }
+
+        public void ShowUpdate(UpdateDesk d)
+        {
+            newsTitle.Text = d.Head; ((TextBlock)((StackPanel)newsTitle.Parent).Children[1]).Text = d.Note + (d.Stage == UpdateStage.Found ? ". Cài đặt của bạn được giữ nguyên." : "");
+            newsGo.Content = d.Button; newsGo.IsEnabled = !d.Busy; newsGo.SetResourceReference(BackgroundProperty, d.New != null ? "Accent" : "Paper"); newsGo.FontWeight = d.New != null ? FontWeights.SemiBold : FontWeights.Normal;
+        }
+        public void ScrollSettings() { Find<ScrollViewer>("PageSet").ScrollToEnd(); }
 
         // ---- Nhịp vẽ ----
         void OnTick(object o, EventArgs e)

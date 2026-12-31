@@ -16,8 +16,9 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("DogCat Setup")]
 [assembly: AssemblyProduct("DogCat")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyCompany("ChuVanQuay")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2")]
 
 namespace DogCatSetup
@@ -29,15 +30,16 @@ namespace DogCatSetup
     //   --thu-muc=<đường dẫn>       cài vào chỗ khác
     //   --khong-bieu-tuong          không tạo biểu tượng ngoài màn hình (đi cùng --im-lang)
     //   --tu-chay                   bật khởi động cùng Windows (đi cùng --im-lang)
+    //   --mo                        cài xong thì mở app; hỏng thì mở lại bản cũ và báo (app gọi cách này khi cập nhật, đi cùng --im-lang)
     static class Program
     {
         [STAThread]
         static int Main(string[] args)
         {
-            bool remove = false, quiet = false, moved = false, desk = true, auto = false; string dir = null;
+            bool remove = false, quiet = false, moved = false, desk = true, auto = false, open = false; string dir = null;
             foreach (string a in args)
             {
-                if (a == "--go") remove = true; else if (a == "--im-lang") quiet = true; else if (a == "--tu-tam") moved = true; else if (a == "--khong-bieu-tuong") desk = false; else if (a == "--tu-chay") auto = true;
+                if (a == "--go") remove = true; else if (a == "--im-lang") quiet = true; else if (a == "--tu-tam") moved = true; else if (a == "--khong-bieu-tuong") desk = false; else if (a == "--tu-chay") auto = true; else if (a == "--mo") open = true;
                 else if (a.StartsWith("--thu-muc=")) dir = Path.GetFullPath(a.Substring(10));
             }
             if (dir == null) dir = remove ? Machine.Installed() ?? Machine.Default : Machine.Default;
@@ -45,14 +47,23 @@ namespace DogCatSetup
             try
             {
                 if (remove && !moved) return Machine.MoveOut(dir, quiet);      // file exe đang chạy không tự xoá được chính nó
-                if (quiet) { if (remove) Machine.Remove(dir); else Machine.Install(dir, desk, auto ? true : (bool?)null); return 0; }
+                if (quiet) { if (remove) Machine.Remove(dir); else { Machine.Install(dir, desk, auto ? true : (bool?)null); if (open) Machine.Open(dir, "--da-cap-nhat"); } return 0; }
             }
             catch (Exception e)
             {
-                if (quiet) { Console.Error.WriteLine(e.Message); return 1; }
-                MessageBox.Show(e.Message, "DogCat", MessageBoxButton.OK, MessageBoxImage.Warning); return 1;
+                string why = Explain(e); if (quiet && !open) { Console.Error.WriteLine(why); return 1; }
+                if (open) Machine.Reopen(dir);
+                MessageBox.Show(open ? "Chưa cập nhật được, DogCat vẫn là bản cũ.\n\n" + why : why, "DogCat", MessageBoxButton.OK, MessageBoxImage.Warning); return 1;
             }
             Application app = new Application(); app.Run(new SetupWindow(dir, remove)); return 0;
+        }
+
+        // Windows báo hai lỗi hay gặp bằng tiếng Anh, đổi sang câu người dùng làm theo được.
+        public static string Explain(Exception e)
+        {
+            int code = e.HResult & 0xFFFF; if (e is IOException && (code == 32 || code == 33)) return "Một file của DogCat đang bị phần mềm khác giữ. Đợi vài giây rồi thử lại.";
+            if (e is IOException && (code == 112 || code == 39)) return "Ổ đĩa đã đầy. Dọn bớt rồi thử lại.";
+            return e is UnauthorizedAccessException ? "Windows không cho ghi vào thư mục DogCat. Có thể phần mềm diệt virus đang chặn." : e.Message;
         }
     }
 
@@ -106,35 +117,39 @@ namespace DogCatSetup
         // auto null: không đụng tới mục khởi động cùng Windows.
         public static void Install(string dir, bool desk, bool? auto)
         {
-            string self = Assembly.GetExecutingAssembly().Location; List<string> fresh = new List<string>();
+            string self = Assembly.GetExecutingAssembly().Location; List<string> fresh = new List<string>(), moved = new List<string>();
             try
             {
                 // Chép đủ mọi file ra tên tạm trước, có lỗi giữa chừng thì bản cũ vẫn nguyên.
                 foreach (string f in Files) { string to = Path.Combine(dir, f); Directory.CreateDirectory(Path.GetDirectoryName(to)); fresh.Add(to); Unpack(f, to + ".moi"); }
                 string gone = Path.Combine(dir, Remover); if (!string.Equals(self, gone, StringComparison.OrdinalIgnoreCase)) { fresh.Add(gone); File.Copy(self, gone + ".moi", true); }
                 Close(dir);
-                foreach (string f in fresh) { if (File.Exists(f)) File.Delete(f); File.Move(f + ".moi", f); }
+                foreach (string f in fresh) { File.Delete(f + ".cu"); if (File.Exists(f)) File.Move(f, f + ".cu"); moved.Add(f); File.Move(f + ".moi", f); }
             }
             catch (Exception)
             {
+                foreach (string f in moved) try { File.Delete(f); if (File.Exists(f + ".cu")) File.Move(f + ".cu", f); } catch (Exception) { }      // trả lại đủ bản cũ, không để lẫn hai bản
                 foreach (string f in fresh) try { File.Delete(f + ".moi"); } catch (Exception) { }
                 throw;
             }
+            foreach (string f in fresh) try { File.Delete(f + ".cu"); } catch (Exception) { }
             string exe = Path.Combine(dir, "DogCat.exe"), icon = Path.Combine(dir, "assets\\app.ico"); long size = 0; foreach (string f in fresh) size += new FileInfo(f).Length;
             Link.Make(MenuLink, exe, dir, icon); if (desk) Link.Make(DeskLink, exe, dir, icon);
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(AppKey))
             {
                 string cut = "\"" + Path.Combine(dir, Remover) + "\" --go";
-                k.SetValue("DisplayName", "DogCat"); k.SetValue("DisplayVersion", Version); k.SetValue("Publisher", "DogCat"); k.SetValue("DisplayIcon", icon); k.SetValue("InstallLocation", dir); k.SetValue("UninstallString", cut); k.SetValue("QuietUninstallString", cut + " --im-lang");
+                k.SetValue("DisplayName", "DogCat"); k.SetValue("DisplayVersion", Version); k.SetValue("Publisher", "ChuVanQuay"); k.SetValue("DisplayIcon", icon); k.SetValue("InstallLocation", dir); k.SetValue("UninstallString", cut); k.SetValue("QuietUninstallString", cut + " --im-lang");
                 k.SetValue("URLInfoAbout", "https://github.com/naqdigitalwork-dot/DogCat"); k.SetValue("NoModify", 1); k.SetValue("NoRepair", 1); k.SetValue("EstimatedSize", (int)(size / 1024));
             }
             if (auto.HasValue) using (RegistryKey k = Registry.CurrentUser.CreateSubKey(RunKey)) if (auto.Value) k.SetValue(Name, "\"" + exe + "\" --an"); else k.DeleteValue(Name, false);
         }
 
-        public static void Open(string dir)
+        public static void Reopen(string dir) { try { if (Running(dir).Count == 0) Open(dir, "--an"); } catch (Exception) { } }
+
+        public static void Open(string dir, string how)
         {
             Close(null);      // mỗi lúc chỉ một bản DogCat chạy được, kể cả bản giải nén ở chỗ khác
-            using (Process.Start(new ProcessStartInfo(Path.Combine(dir, "DogCat.exe")) { WorkingDirectory = dir, UseShellExecute = true })) { }
+            using (Process.Start(new ProcessStartInfo(Path.Combine(dir, "DogCat.exe"), how) { WorkingDirectory = dir, UseShellExecute = true })) { }
         }
 
         public static int MoveOut(string dir, bool quiet)
@@ -148,7 +163,7 @@ namespace DogCatSetup
         public static void Remove(string dir)
         {
             Close(dir);
-            List<string> names = new List<string>(Files); names.AddRange(Data); names.Add(Remover);
+            List<string> names = new List<string>(Files); names.AddRange(Data); names.Add(Remover); foreach (string f in Files) names.Add(f + ".cu"); names.Add(Remover + ".cu");
             foreach (string f in names) Wipe(Path.Combine(dir, f));
             foreach (string d in new string[] { "assets", "DuLieu", "" }) { string p = Path.Combine(dir, d).TrimEnd('\\'); if (Directory.Exists(p) && Directory.GetFileSystemEntries(p).Length == 0) try { Directory.Delete(p); } catch (IOException) { } }
             foreach (string l in new string[] { MenuLink, DeskLink }) if (File.Exists(l) && Inside(Link.Target(l), dir)) File.Delete(l);
@@ -237,7 +252,7 @@ namespace DogCatSetup
             ThreadPool.QueueUserWorkItem(delegate
             {
                 string bad = null;
-                Thread t = new Thread(delegate() { try { if (remove) Machine.Remove(dir); else Machine.Install(dir, desk, want); } catch (Exception e) { bad = e.Message; } }); t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join();      // biểu tượng tắt cần luồng STA
+                Thread t = new Thread(delegate() { try { if (remove) Machine.Remove(dir); else Machine.Install(dir, desk, want); } catch (Exception e) { bad = Program.Explain(e); } }); t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join();      // biểu tượng tắt cần luồng STA
                 Dispatcher.BeginInvoke(new Action(delegate
                 {
                     busy = false; m.IsEnabled = o.IsEnabled = Find<FrameworkElement>("Options").IsEnabled = true;
@@ -250,7 +265,7 @@ namespace DogCatSetup
 
         void OpenApp()
         {
-            try { Machine.Open(dir); Close(); }
+            try { Machine.Open(dir, ""); Close(); }
             catch (Exception e) { Show("Chưa mở được", e.Message, "", "Thử lại", "Đóng", OpenApp); }
         }
     }
